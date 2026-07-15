@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vinnuskóli Garðabæjar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --green:#1D9E75;--green-light:#E8F7F2;--green-dark:#157A5A;
+  --red:#E53935;--red-light:#FDECEA;
+  --bg:#F7F8FA;--surface:#FFFFFF;
+  --border:#E8EAED;--border-strong:#D0D3D8;
+  --text:#1A1D23;--text-2:#6B7280;--text-3:#9CA3AF;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:0 4px 12px rgba(0,0,0,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:var(--green);text-decoration:none}
+.global-loader { position: fixed; inset: 0; background: var(--bg); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.3s; }
+.global-loader.hidden { opacity: 0; pointer-events: none; }
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:50;box-shadow:var(--shadow)}
+.logo{font-size:16px;font-weight:600}.logo span{color:var(--green)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.badge{font-size:11px;padding:4px 10px;border-radius:99px;background:var(--green-light);color:var(--green);font-weight:600}
+.btn-outline{font-size:13px;padding:7px 14px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:none;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif;font-weight:500}
+.btn-outline:hover{background:var(--bg)}
+.main{padding:1.5rem;max-width:1100px;margin:0 auto}
+.section{display:none}.section.active{display:block}
+.page-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.page-hdr h2{font-size:18px;font-weight:600}
+.page-hdr span{font-size:13px;color:var(--text-2)}
+.groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.group-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all 0.15s;box-shadow:var(--shadow)}
+.group-card:hover{border-color:var(--green)}
+.group-name{font-size:11px;font-weight:600;color:var(--text-2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px}
+.group-task{font-size:14px;font-weight:600;margin-bottom:6px}
+.group-loc{font-size:12px;color:var(--green)}
+.diff-pill{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;margin-top:8px}
+.diff-1{background:#ECFDF5;color:#065F46}.diff-2{background:#FFF7ED;color:#92400E}.diff-3{background:#FEF2F2;color:#991B1B}
+.map-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--green);margin-top:8px;border:1px solid var(--green);padding:3px 8px;border-radius:99px}
+.map-pill:hover{background:var(--green-light)}
+.inner-nav{display:flex;gap:2px;margin-bottom:1.5rem;border-bottom:1px solid var(--border); flex-wrap:wrap;}
+.inner-nav button{background:none;border:none;border-bottom:2px solid transparent;padding:10px 16px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-2);font-family:'DM Sans',sans-serif;margin-bottom:-1px}
+.inner-nav button.active{border-bottom:2px solid var(--green);color:var(--text)}
+.page{display:none}.page.active{display:block}
+.admin-tabs{display:flex;gap:6px;margin-bottom:1.5rem;flex-wrap:wrap}
+.admin-tab{padding:8px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;background:none;color:var(--text-2);font-family:'DM Sans',sans-serif}
+.admin-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+.admin-page{display:none}.admin-page.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem;box-shadow:var(--shadow)}
+.card-title{font-size:15px;font-weight:600;margin-bottom:6px}
+.card-sub{font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.5}
+.task-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.meta-tag{font-size:11px;font-weight:500;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--text-2);border:1px solid var(--border)}
+.btn-primary{padding:9px 18px;background:var(--green);border:none;border-radius:var(--radius-sm);color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-primary:hover{background:var(--green-dark)}
+.btn-ghost{padding:8px 16px;background:none;border:1px solid var(--green);border-radius:var(--radius-sm);color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-ghost:hover{background:var(--green-light)}
+.btn-full{width:100%;padding:10px;background:var(--green);border:none;border-radius:var(--radius-sm);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:6px}
+.btn-full:hover{background:var(--green-dark)}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 11px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,0.1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.diary-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;margin-bottom:8px;box-shadow:var(--shadow)}
+.diary-date{font-size:11px;font-weight:600;color:var(--text-3);margin-bottom:4px;text-transform:uppercase}
+.diary-group{font-size:11px;font-weight:600;color:var(--green);margin-bottom:3px}
+.diary-text{font-size:13px;line-height:1.6}
+.counter input[type=number] {
+  width: 50px !important;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+  -moz-appearance: textfield;
+  background: var(--surface);
+  color: var(--text);
+  flex-shrink: 0;
+}
+.counter input[type=number]::-webkit-inner-spin-button,
+.counter input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+.counter input[type=number]:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.1);
+}
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tool-card-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 15px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.tool-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tool-action-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tool-action-col label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+.tool-status-pill {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-weight: 600;
+}
+.tool-table{width:100%;border-collapse:collapse}
+.tool-table th{font-size:11px;font-weight:600;color:var(--text-2);text-align:left;padding:8px 10px;border-bottom:2px solid var(--border);text-transform:uppercase}
+.tool-table th:not(:first-child){text-align:center}
+.tool-table td{padding:10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.tool-table td:not(:first-child){text-align:center}
+.tool-table input[type=number]{width:48px;padding:5px 4px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:13px;text-align:center;font-family:'DM Mono',monospace;outline:none;-moz-appearance:textfield}
+.tool-table input[type=number]::-webkit-inner-spin-button,.tool-table input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+.tool-table input[type=number]:focus{border-color:var(--green)}
+.counter{display:inline-flex;align-items:center;gap:6px}
+.counter-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border-strong);background:var(--bg);cursor:pointer;font-size:16px;font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;font-family:'DM Sans',sans-serif}
+.counter-btn:hover{background:var(--green);border-color:var(--green);color:#fff}
+.counter-btn.minus:hover{background:var(--red);border-color:var(--red);color:#fff}
+.status-ok{color:var(--green);font-size:11px;font-weight:700}
+.status-miss{color:var(--red);font-size:11px;font-weight:700}
+.group-list-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;box-shadow:var(--shadow)}
+.group-item-name{font-size:13px;font-weight:600}
+.group-item-sub{font-size:12px;color:var(--text-2);margin-top:3px}
+.task-list-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;display:flex;justify-content:space-between;align-items:start;margin-bottom:8px;box-shadow:var(--shadow)}
+.task-item-name{font-size:14px;font-weight:600;margin-bottom:3px}
+.task-item-sub{font-size:12px;color:var(--text-2)}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text-3);font-size:20px;padding:0 4px;line-height:1}
+.del-btn:hover{color:var(--red)}
+.hist-entry{display:flex;gap:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;box-shadow:var(--shadow);border-left:3px solid var(--border)}
+.hist-assigned{border-left-color:#0EA5E9}.hist-completed{border-left-color:var(--green)}.hist-diary{border-left-color:#EC4899}
+.hist-tools{border-left-color:#8B5CF6}.hist-create{border-left-color:var(--green)}.hist-edit{border-left-color:#F59E0B}
+.hist-delete{border-left-color:var(--red)}.hist-login{border-left-color:#6366F1}
+.hist-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.hist-action{font-size:13px;font-weight:600;margin-bottom:2px}
+.hist-meta{font-size:11px;color:var(--text-3);display:flex;gap:8px;flex-wrap:wrap}
+.hist-user{font-weight:600;color:var(--green)}
+.hist-detail{font-size:12px;color:var(--text-2);margin-top:3px;line-height:1.5}
+.week-hdr{font-size:11px;font-weight:700;color:var(--text-2);margin:1rem 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.5px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:1.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;text-align:center;box-shadow:var(--shadow)}
+.stat-num{font-size:26px;font-weight:700;letter-spacing:-1px}
+.stat-lbl{font-size:11px;color:var(--text-2);margin-top:4px;font-weight:500}
+select.sm{font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;outline:none}
+.filter-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+.filter-row h3{font-size:14px;font-weight:600}
+.login-wrap{max-width:360px;margin:4rem auto}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;box-shadow:var(--shadow-md)}
+.login-logo{font-size:18px;font-weight:700;margin-bottom:4px}.login-logo span{color:var(--green)}
+.login-sub{font-size:13px;color:var(--text-2);margin-bottom:1.5rem}
+.error-msg{font-size:12px;color:var(--red);margin-top:8px;text-align:center}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:var(--surface);border-radius:var(--radius);padding:1.5rem;max-width:420px;width:100%;box-shadow:var(--shadow-md)}
+.modal-hdr{display:flex;justify-content:space-between;align-items:start;margin-bottom:12px}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{background:none;border:none;cursor:pointer;font-size:22px;color:var(--text-2);line-height:1;padding:0}
+.loading-bar{display:flex;align-items:center;gap:12px;padding:2rem;font-size:13px;color:var(--text-2)}
+.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-banner{background:var(--red-light);border:1px solid #FECACA;border-radius:var(--radius);padding:1rem;font-size:13px;color:#B91C1C;line-height:1.6}
+.notif{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--text);color:#fff;padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;opacity:0;transition:opacity 0.25s;pointer-events:none;z-index:999;box-shadow:var(--shadow-md)}
+.notif.show{opacity:1}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}.groups-grid{grid-template-columns:1fr 1fr}.main{padding:1rem}}
+.page:not(.active) #reportMap, .page:not(.active) #bagsMap, .admin-page:not(.active) #adminTaskMap { display: none !important; }
+.wheel-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.wheel-overlay.show { opacity: 1; pointer-events: auto; }
+.wheel-box { position: relative; width: 320px; height: 320px; display: flex; align-items: center; justify-content: center; }
+.wheel-pointer { position: absolute; top: -15px; z-index: 10; font-size: 40px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3)); }
+.wheel-canvas { border-radius: 50%; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 4px solid var(--surface); transition: transform 4s cubic-bezier(0.2, 0.8, 0.2, 1); transform: rotate(0deg); background: var(--surface); }
+.wheel-title { color: #fff; font-size: 20px; font-weight: 700; margin-bottom: 20px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+</style>
+</head>
+<body>
+  <div class="global-loader" id="globalLoader">
+  <div class="spinner" style="width: 30px; height: 30px; border-width: 3px; margin-bottom: 15px;"></div>
+  <div style="font-size: 14px; font-weight: 600; color: var(--text-2);" id="loaderText">Sæki gögn frá Vinnuskólanum...</div>
+</div>
+<div class="topbar">
+  <div class="logo">Vinnuskóli <span>Garðabæjar</span></div>
+  <div class="topbar-right" id="topbarRight">
+    <button class="btn-outline" onclick="showSection('login')">Innskráning</button>
+  </div>
+</div>
+<div class="main">
+
+<div class="section active" id="section-public">
+  <div class="page-hdr"><h2>Dagskrá í dag</h2><span id="todayDate"></span></div>
+  <div id="publicGrid"><div class="loading-bar"><div class="spinner"></div>Sæki gögn...</div></div>
+</div>
+
+<div class="section" id="section-login">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">Vinnuskóli <span>Garðabæjar</span></div>
+      <div class="login-sub">Skráðu þig inn til að halda áfram</div>
+      <div class="form-group"><label>Notandanafn</label><input type="text" id="loginUser" placeholder="Notandanafn" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="form-group"><label>Lykilorð</label><input type="password" id="loginPass" placeholder="Lykilorð" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <button class="btn-full" id="loginBtn" onclick="doLogin()">Skrá inn</button>
+      <div class="error-msg" id="loginErr"></div>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="section-flokkstjori">
+  <div class="inner-nav">
+    <button id="nav-btn-tilbaka" style="display:none; color:var(--red); font-weight:700;" onclick="showSection('admin'); showAdmin('adm-overview');">⬅ Stjórnborð</button>
+    <button class="active" onclick="showPage('pg-dash')">Verkefni</button>
+    <button onclick="showPage('pg-dagbok')">Dagbók</button>
+    <button onclick="showPage('pg-taeki')">Verkfæri</button>
+    <button onclick="showPage('pg-pokar')">Tilkynna poka</button>
+    <button onclick="showPage('pg-saekja-poka')">Sækja poka</button>
+  </div>
+  
+  <div class="page active" id="pg-dash"><div id="myTaskCard"></div></div>
+  
+  <div class="page" id="pg-dagbok">
+    <div class="card" style="margin-bottom: 2rem;">
+      <div class="card-title" style="margin-bottom:10px">Skrá dagbókarfærslu</div>
+      <div class="form-row" style="margin-bottom:8px;">
+        <div class="form-group">
+          <label>Skráðir í hóp</label>
+          <input type="number" id="diaryRegistered" min="1" placeholder="Fjöldi skráðra" oninput="calcRatio()" />
+        </div>
+        <div class="form-group">
+          <label>Mættir í hóp</label>
+          <input type="number" id="diaryAttendance" min="0" placeholder="Fjöldi mættra" oninput="calcRatio()" />
+        </div>
+      </div>
+      <div id="diaryRatioText" style="font-size:13px; font-weight:600; color:var(--green); margin-bottom:12px; height:18px;"></div>
+      <div class="form-group"><textarea id="diaryText" rows="4" placeholder="Hvað gerðist í dag?"></textarea></div>
+      <button class="btn-primary" id="diarySaveBtn" onclick="saveDiary()">Vista færslu</button>
+    </div>
+    <h3 style="font-size:14px; font-weight:600; margin-bottom:12px;">Eldri færslur</h3>
+    <div id="myDiaryList" style="margin-bottom:1rem"></div>
+  </div>
+  
+  <div class="page" id="pg-taeki">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <h3 style="font-size:16px;font-weight:600">Verkfæraskrá</h3>
+      <button id="toolsSaveBtn" class="btn-primary" onclick="saveTools()">Vista skrá</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="tool-table">
+        <thead><tr><th>Verkfæri</th><th>Tekið</th><th>Skilað</th><th>Staða</th></tr></thead>
+        <tbody id="toolRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="pg-pokar">
+    <div class="card">
+      <div class="card-title">Tilkynna fulla poka</div>
+      <div class="card-sub">Ýttu á GPS, EÐA smelltu á kortið til að velja staðsetningu handvirkt.</div>
+      <div id="reportMap" style="height: 220px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); margin-bottom: 12px; z-index: 1;"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fjöldi poka</label>
+          <input type="number" id="bagQty" min="1" value="1" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button class="btn-outline" style="width:100%; height:37px; border-color:var(--green); color:var(--green);" onclick="getGPS()"><span id="gpsStatus">📍 Sækja GPS hnit</span></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Lýsing á staðsetningu</label>
+        <input type="text" id="bagLoc" placeholder="t.d. Við bláa bekkinn á göngustígnum" />
+      </div>
+      <input type="hidden" id="bagLat" />
+      <input type="hidden" id="bagLng" />
+      <button class="btn-primary" id="bagSaveBtn" onclick="saveBags()">Tilkynna poka</button>
+    </div>
+    <h3 style="font-size:14px; margin-bottom:8px;">Ykkar tilkynningar í dag</h3>
+    <div id="myBagsList"></div>
+  </div>
+
+  <!-- NÝI SÆKJA POKA FLIPINN -->
+  <div class="page" id="pg-saekja-poka">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3>Kort af pokum (Til að sækja)</h3>
+      <button class="btn-primary" onclick="openRouteMap()">Sækja poka (Google Maps)</button>
+    </div>
+    <div id="bagsMap" style="height: 350px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 1rem; z-index: 1;"></div>
+    
+    <h3 style="font-size:14px; margin-bottom:8px;">Listi yfir staðsetningar</h3>
+    <div id="pickupBagsList"></div>
+  </div>
+</div>
+
+<div class="section" id="section-admin">
+  <div class="admin-tabs">
+    <button class="admin-tab active" onclick="showAdmin('adm-overview')">Yfirlit</button>
+    <button class="admin-tab" onclick="showAdmin('adm-groups')">Flokkar</button>
+    <button class="admin-tab" onclick="showAdmin('adm-tasks')">Verkefni</button>
+    <button class="admin-tab" onclick="showAdmin('adm-dagbok')">Dagbók</button>
+    <button class="admin-tab" onclick="showAdmin('adm-taeki')">Verkfæri</button>
+    <button class="admin-tab" onclick="showAdmin('adm-history')">Saga</button>
+    <button class="admin-tab" style="border-color: var(--green); color: var(--green);" onclick="showAdmin('pg-pokar')">Tilkynna poka</button>
+    <button class="admin-tab" style="border-color: var(--green); color: var(--green);" onclick="showAdmin('pg-saekja-poka')">Sækja poka</button>
+  </div>
+  
+  <div class="admin-page active" id="adm-overview">
+    <div class="filter-row">
+      <h3>Yfirlit dagsins</h3>
+      <input type="date" id="overviewDate" onchange="renderAdminOverview()" style="font-size:13px;padding:5px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);outline:none;" />
+    </div>
+    <div class="stat-grid" id="overviewStats"></div>
+    <h3 style="font-size:14px; font-weight:600; margin:1rem 0 0.5rem 0;">Staða flokka</h3>
+    <div id="overviewGroups"></div>
+  </div>
+  
+  <div class="admin-page active" id="adm-groups">
+    <div class="card" id="groupFormCard">
+      <div class="card-title" id="groupFormTitle" style="margin-bottom:1rem">Bæta við flokki</div>
+      <div class="form-row">
+        <div class="form-group"><label>Nafn flokks</label><input type="text" id="groupName" placeholder="Nafn"/></div>
+        <div class="form-group"><label>Reynslustig</label>
+          <select id="groupExp"><option value="1">Byrjandi</option><option value="2" selected>Miðlungs</option><option value="3">Reyndur</option><option value="4">Sérflokkur</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Svæði / Hverfi</label>
+        <select id="groupZone">
+          <option value="1" selected>Miðsvæðið</option>
+          <option value="2">Álftanes</option>
+          <option value="3">Urriðaholt</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" id="groupSaveBtn" onclick="saveGroup()">Bæta við flokki</button>
+        <button class="btn-outline" id="groupCancelBtn" onclick="cancelGroupEdit()" style="display:none">Hætta við</button>
+      </div>
+    </div>
+    <div id="adminGroupList"></div>
+  </div>
+  
+  <div class="admin-page" id="adm-tasks">
+    <div class="card" id="taskFormCard">
+      <div class="card-title" id="taskFormTitle" style="margin-bottom:1rem">Bæta við verkefni</div>
+      <div class="form-group"><label>Heiti verkefnis</label><input type="text" id="taskName" placeholder="t.d. Snyrta beð"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Svæði / Hverfi</label>
+          <select id="taskZone">
+            <option value="1" selected>Miðsvæðið</option>
+            <option value="2">Álftanes</option>
+            <option value="3">Urriðaholt</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Erfiðleikastig</label>
+          <select id="taskDiff">
+            <option value="1">1 - Auðvelt</option>
+            <option value="2">2 - Miðlungs</option>
+            <option value="3">3 - Erfitt</option>
+            <option value="4">4 - Sérverkefni</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Staðsetning (Texti)</label><input type="text" id="taskLoc" placeholder="t.d. Lundaból"/></div>
+      </div>
+      
+      <!-- NÝTT: KORTIÐ -->
+      <div class="form-group">
+        <label>Velja nákvæma staðsetningu á korti (Gervihnöttur)</label>
+        <div id="adminTaskMap" style="height: 250px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); margin-bottom: 4px; z-index: 1;"></div>
+        <div style="font-size:11px; font-weight:600; color:var(--text-3);" id="adminMapStatus">Ekkert merkt - Smelltu á kortið til að setja pinna</div>
+        <input type="hidden" id="taskLat" />
+        <input type="hidden" id="taskLng" />
+      </div>
+
+      <div class="form-group"><label>Lýsing</label><input type="text" id="taskDesc" placeholder="Stutt lýsing..."/></div>
+      <div class="form-group"><label>Google Maps hlekkur (Útbýst sjálfkrafa ef pinni er settur)</label><input type="text" id="taskMap" placeholder="https://maps.app.goo.gl/..."/></div>
+      
+      <div style="display:flex;gap:8px; margin-top:10px;">
+        <button class="btn-primary" id="taskSaveBtn" onclick="addTask()">Bæta við verkefni</button>
+        <button class="btn-outline" id="taskCancelBtn" onclick="cancelTaskEdit()" style="display:none">Hætta við</button>
+      </div>
+    </div>
+    <div id="taskListAdmin"></div>
+    <div id="allTasksMapWrap" style="display:none; margin-top: 1rem;">
+      <div style="display:flex; gap: 15px; margin-bottom: 10px; font-size: 13px; font-weight: 600; flex-wrap: wrap;">
+         <span style="color: #2b82cb;">🔵 Óklárað</span>
+         <span style="color: #cb8427;">🟠 Í vinnslu</span>
+         <span style="color: #2aad27;">🟢 Klárað</span>
+      </div>
+      <div id="allTasksMap" style="height: 500px; border-radius: var(--radius); border: 1px solid var(--border-strong); z-index: 1;"></div>
+    </div>
+  </div>
+  
+  <div class="admin-page" id="adm-dagbok">
+    <div class="filter-row">
+      <h3>Dagbókarfærslur</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="date" id="diaryDateFilter" onchange="renderAdminDiary()" style="font-size:12px;padding:4px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;outline:none;" />
+        <select id="diaryFilter" class="sm" onchange="renderAdminDiary()"><option value="">Allir flokkar</option></select>
+      </div>
+    </div>
+    <div id="adminDiaryList"></div>
+  </div>
+  
+  <div class="admin-page" id="adm-taeki">
+    <div class="filter-row">
+      <h3>Verkfærasaga</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="date" id="toolsDateFilter" onchange="renderAdminTools()" style="font-size:12px;padding:4px 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;outline:none;" />
+        <select id="toolsGroupFilter" class="sm" onchange="renderAdminTools()">
+          <option value="">Allir flokkar</option>
+        </select>
+      </div>
+    </div>
+    <div id="adminToolsList"></div>
+  </div>
+  
+  <div class="admin-page" id="adm-history">
+    <div class="filter-row">
+      <h3>Breytingasaga</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="histUserFilter" class="sm" onchange="renderAdminHistory()"><option value="">Allir notendur</option></select>
+        <select id="histTypeFilter" class="sm" onchange="renderAdminHistory()">
+          <option value="">Allar aðgerðir</option>
+          <option value="assigned">Verkefni úthlutað</option>
+          <option value="completed">Verkefni lokið</option>
+          <option value="diary">Dagbókarfærsla</option>
+          <option value="tools">Verkfæraskrá</option>
+          <option value="create_group">Flokkur búinn til</option>
+          <option value="edit_group">Flokkur breytt</option>
+          <option value="delete_group">Flokkur eytt</option>
+          <option value="create_task">Verkefni búið til</option>
+          <option value="delete_task">Verkefni eytt</option>
+          <option value="login">Innskráning</option>
+        </select>
+      </div>
+    </div>
+    <div id="adminHistoryList"></div>
+  </div>
+</div>
+
+</div>
+<div class="notif" id="notif"></div>
+<div class="wheel-overlay" id="wheelOverlay">
+  <div class="wheel-title">Dreg út nýtt verkefni...</div>
+  <div class="wheel-box">
+    <div class="wheel-pointer">👇</div>
+    <canvas id="wheelCanvas" class="wheel-canvas" width="300" height="300"></canvas>
+  </div>
+</div>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyU7LtEufbfamPEki3rmx9V2IKRgVy2MN9QrA40Op_DqLYXDYKSOLDBDhCogO1cIeBu/exec';
+var DIFFS = {'1':'Auðvelt','2':'Miðlungs','3':'Erfitt', '4':'Sérverkefni'};
+var ZONES = {'1':'Miðsvæðið', '2':'Álftanes', '3':'Urriðaholt'};
+var EXP   = {'1':'Byrjandi','2':'Miðlungs','3':'Reyndur', '4':'Sérflokkur'};
+var TOOLS = ['Arfasköfur','Hrífur - (stál)','Hrífur - (plast)','Sópar','Skóflur','Stungugafflar','Kantskerar','Fötur','Þríkrókar'];
+
+var currentUser = null;
+var groups = [], tasks = [], diary = [], appHistory = [], tools = [], leaders = [], bags = [];
+var map = null, markers = [];
+var reportMap = null, reportMarker = null;
+var editingTaskId = null;
+var editingGroupId = null;
+var currentTaskTab = 'in-progress'; 
+
+function switchTaskTab(tabId) {
+  currentTaskTab = tabId;
+  renderTaskList();
+}
+
+function apiCall(action, params, callback) {
+  var formData = new URLSearchParams();
+  formData.append('action', action);
+  for (var k in params) {
+    var v = params[k];
+    if (typeof v === 'object') v = JSON.stringify(v);
+    formData.append(k, v);
+  }
+  fetch(API, {
+    method: 'POST',
+    body: formData,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+  })
+  .then(function(response) { return response.json(); })
+  .then(function(data) { callback(data); })
+  .catch(function(error) {
+    console.error('Fetch villa:', error);
+    callback({error: 'Tenging mistókst - athugaðu netsamband'});
+  });
+}
+
+function loadAll(silent) {
+  var loader = document.getElementById('globalLoader');
+  var loaderText = document.getElementById('loaderText');
+  
+  if (loader && !silent) { 
+    loader.classList.remove('hidden'); 
+    if(loaderText) loaderText.innerHTML = 'Sæki gögn frá Vinnuskólanum...'; 
+  }
+
+  apiCall('getAll', {}, function(data) {
+    if (data.error || !data.groups) {
+      if (loaderText && !silent) {
+        loaderText.innerHTML = '<span style="color:var(--red);">Tenging rofnaði eða mistókst.</span><br><br><button class="btn-primary" onclick="loadAll()">Reyna aftur</button>';
+      }
+      return;
+    }
+    
+    groups  = (data.groups  || []).map(function(g) { g.exp = parseInt(g.exp) || 2; g.zone = g.zone || '1'; return g; });
+    tasks   = (data.tasks   || []).map(function(t) { t.diff = parseInt(t.diff) || 1; t.zone = t.zone || '1'; return t; });
+    diary   = data.diary   || [];
+    appHistory = data.history || [];
+    leaders = data.leaders || [];
+    tools = data.tools || [];
+    bags = data.bags || [];
+    
+    renderPublic();
+    
+    if (currentUser) {
+      if (currentUser.role === 'admin') {
+        var activeAdminTab = document.querySelector('.admin-page.active');
+        if (activeAdminTab) showAdmin(activeAdminTab.id);
+      } else {
+        renderMyTask(); 
+        renderMyDiary();
+        if (document.getElementById('pg-taeki').classList.contains('active')) { loadTodayTools(); }
+        if (document.getElementById('pg-pokar').classList.contains('active')) { renderMyBags(); }
+        if (document.getElementById('pg-saekja-poka').classList.contains('active')) { renderBags(); }
+      }
+    }
+    
+    if (loader) loader.classList.add('hidden');
+  });
+}
+
+function getMyGroupName() {
+  if (!currentUser) return '';
+  if (currentUser.role === 'admin') return currentUser.displayName + ' (Stjórnandi)';
+  
+  for (var i = 0; i < groups.length; i++) {
+    if (String(groups[i].id).trim() === String(currentUser.gid).trim()) {
+      return groups[i].name;
+    }
+  }
+  return currentUser.displayName || 'Óþekktur hópur';
+}
+function getTask(id) {
+  for (var i = 0; i < tasks.length; i++) { if (String(tasks[i].id) === String(id)) return tasks[i]; }
+  return null;
+}
+function getIcelandicDate(d) {
+  var days = ['Sunnudagur', 'Mánudagur', 'Þriðjudagur', 'Miðvikudagur', 'Fimmtudagur', 'Föstudagur', 'Laugardagur'];
+  var months = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
+  return days[d.getDay()] + ', ' + d.getDate() + '. ' + months[d.getMonth()];
+}
+function todayStr() { return new Date().toLocaleDateString('is-IS'); }
+function todayISO() { return new Date().toISOString().slice(0,10); }
+function nowStr()   { var d = new Date(); return d.toLocaleDateString('is-IS') + ' ' + d.toLocaleTimeString('is-IS',{hour:'2-digit',minute:'2-digit'}); }
+
+function logHistory(type, detail, taskId, taskName, gid, groupName) {
+  var row = {
+    date: todayISO(), dateStr: todayStr(), timestamp: nowStr(),
+    user: currentUser ? currentUser.username : '',
+    displayName: currentUser ? (currentUser.displayName || currentUser.username) : '',
+    gid: gid || (currentUser ? currentUser.gid || '' : ''), group: groupName || '',
+    type: type, taskId: taskId || '', taskName: taskName || '', text: detail || ''
+  };
+  appHistory.push(row);
+  apiCall('addHistory', {row: row}, function() {});
+}
+
+function notify(msg) {
+  var n = document.getElementById('notif');
+  n.textContent = msg; n.classList.add('show');
+  setTimeout(function() { n.classList.remove('show'); }, 2500);
+}
+
+function showSection(s) {
+  var secs = document.querySelectorAll('.section');
+  for (var i = 0; i < secs.length; i++) secs[i].classList.remove('active');
+  
+  var targetSec = document.getElementById('section-' + s);
+  if (targetSec) targetSec.classList.add('active');
+
+  var backBtn = document.getElementById('nav-btn-tilbaka');
+  if (backBtn) {
+    if (currentUser && currentUser.role === 'admin' && s === 'flokkstjori') {
+      backBtn.style.display = 'inline-block';
+    } else {
+      backBtn.style.display = 'none';
+    }
+  }
+}
+
+function showPage(p) {
+  var pages = document.querySelectorAll('.page');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+  
+  var targetPage = document.getElementById(p);
+  if (targetPage) targetPage.classList.add('active');
+  
+  var btns = document.querySelectorAll('#section-flokkstjori .inner-nav button');
+  for (var i = 0; i < btns.length; i++) {
+    var onclickAttr = btns[i].getAttribute('onclick') || '';
+    if (onclickAttr.includes('showPage')) {
+      btns[i].classList.toggle('active', onclickAttr.includes(p));
+    } else {
+      btns[i].classList.remove('active');
+    }
+  }
+  
+  if (p === 'pg-dagbok') renderMyDiary();
+  if (p === 'pg-taeki') loadTodayTools();
+  if (p === 'pg-pokar') { renderMyBags(); setTimeout(function() { initReportMap(); }, 50); }
+  if (p === 'pg-saekja-poka') { renderBags(); if(map) { setTimeout(function() { map.invalidateSize(); }, 50); } }
+}
+
+var adminTaskMap = null;
+var adminTaskMarker = null;
+
+function initAdminTaskMap() {
+  if (!adminTaskMap) {
+    adminTaskMap = L.map('adminTaskMap').setView([64.0886, -21.9066], 13);
+    
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19
+    }).addTo(adminTaskMap);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19
+    }).addTo(adminTaskMap);
+
+    adminTaskMap.on('click', function(e) {
+      if (!adminTaskMarker) {
+        adminTaskMarker = L.marker(e.latlng, {draggable: true}).addTo(adminTaskMap);
+        adminTaskMarker.on('dragend', function(ev) {
+          var pos = ev.target.getLatLng();
+          document.getElementById('taskLat').value = pos.lat;
+          document.getElementById('taskLng').value = pos.lng;
+        });
+      } else {
+        adminTaskMarker.setLatLng(e.latlng);
+      }
+      document.getElementById('taskLat').value = e.latlng.lat;
+      document.getElementById('taskLng').value = e.latlng.lng;
+      document.getElementById('adminMapStatus').textContent = '📍 Pinni settur - Hægt að draga til að færa';
+      document.getElementById('adminMapStatus').style.color = 'var(--green)';
+    });
+  }
+  setTimeout(function() { adminTaskMap.invalidateSize(); }, 200);
+}
+
+var allTasksMap = null;
+var allTasksMarkers = [];
+
+var iconBlue = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+var iconGreen = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+var iconOrange = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+  iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+});
+
+function renderAllTasksMap() {
+  if (!allTasksMap) {
+    allTasksMap = L.map('allTasksMap').setView([64.0886, -21.9066], 13);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(allTasksMap);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(allTasksMap);
+  }
+  
+  setTimeout(function() { allTasksMap.invalidateSize(); }, 200);
+
+  for(var i=0; i<allTasksMarkers.length; i++) { allTasksMap.removeLayer(allTasksMarkers[i]); }
+  allTasksMarkers = [];
+
+  for (var i = 0; i < tasks.length; i++) {
+    var t = tasks[i];
+    
+    var safeLat = parseFloat(t.lat);
+    var safeLng = parseFloat(t.lng);
+    
+    if (!isNaN(safeLat) && !isNaN(safeLng)) {
+      var isComp = (t.completed === 'Já' || t.completed === true);
+      
+      var assignedGroup = null;
+      for (var j = 0; j < groups.length; j++) {
+        if (String(groups[j].taskId) === String(t.id)) { assignedGroup = groups[j]; break; }
+      }
+
+      var mIcon = iconBlue;
+      var statusText = "Laust (Óúthlutað)";
+      
+      if (isComp) { 
+        mIcon = iconGreen; 
+        statusText = "Klárað" + (t.completedBy ? " af " + t.completedBy : ""); 
+      } else if (assignedGroup) { 
+        mIcon = iconOrange; 
+        statusText = "Í vinnslu hjá " + assignedGroup.name; 
+      }
+
+      var popupHtml = "<div style='font-family:\"DM Sans\", sans-serif;'>";
+      popupHtml += "<strong style='font-size:14px;'>" + t.name + "</strong><br>";
+      popupHtml += "<span style='font-size:12px; color:#6B7280;'>" + (t.loc || 'Engin staðsetning skráð') + "</span><br><br>";
+      popupHtml += "<span style='font-size:12px; font-weight:600;'>" + statusText + "</span>";
+      popupHtml += "</div>";
+      
+      var marker = L.marker([safeLat, safeLng], {icon: mIcon}).bindPopup(popupHtml).addTo(allTasksMap);
+      allTasksMarkers.push(marker);
+    }
+  }
+}
+
+function showAdmin(p) {
+  if (p === 'pg-pokar' || p === 'pg-saekja-poka') {
+    showSection('flokkstjori');
+    showPage(p);
+    return;
+  }
+
+  var pages = document.querySelectorAll('.admin-page');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+  
+  var target = document.getElementById(p);
+  if(target) target.classList.add('active');
+  
+  var btns = document.querySelectorAll('.admin-tab');
+  for (var i = 0; i < btns.length; i++) {
+    var onclickAttr = btns[i].getAttribute('onclick') || '';
+    btns[i].classList.toggle('active', onclickAttr.includes(p));
+  }
+  
+  if (p === 'adm-overview') renderAdminOverview();
+  if (p === 'adm-groups') renderAdminGroups();
+  if (p === 'adm-tasks') { renderTaskList(); initAdminTaskMap(); }
+  if (p === 'adm-dagbok') renderAdminDiary();
+  if (p === 'adm-taeki') renderAdminTools(); 
+  if (p === 'adm-history') renderAdminHistory();
+}
+
+function doLogin() {
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value.trim();
+  var err = document.getElementById('loginErr');
+  var btn = document.getElementById('loginBtn');
+  
+  err.textContent = ''; 
+  if (!u || !p) { err.textContent = 'Vinsamlegast sláðu inn notandanafn og lykilorð'; return; }
+
+  btn.textContent = 'Skrái inn...'; btn.disabled = true;
+
+  apiCall('login', { username: u, password: p }, function(response) {
+    btn.textContent = 'Skrá inn'; btn.disabled = false;
+    if (response.error || !response.ok) { err.textContent = response.error || 'Tenging mistókst'; return; }
+
+    currentUser = {
+      username: response.user.username, role: response.user.role,
+      gid: response.user.gid || '', displayName: response.user.displayName || response.user.username
+    };
+    
+    localStorage.setItem('vg_user', JSON.stringify(currentUser));
+    
+    document.getElementById('topbarRight').innerHTML = '<span class="badge">' + currentUser.displayName + '</span><button class="btn-outline" onclick="doLogout()">Útskrá</button>';
+    logHistory('login', currentUser.displayName + ' skráði sig inn', '', '', '', '');
+    
+    document.getElementById('loginPass').value = '';
+
+    if (currentUser.role === 'admin') { 
+      showSection('admin'); showAdmin('adm-overview');
+    } else { 
+      showSection('flokkstjori'); showPage('pg-dash');
+      renderMyTask(); renderMyDiary();
+    }
+  });
+}
+
+setInterval(function() {
+  var activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+  if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
+    return; 
+  }
+  
+  var wheel = document.getElementById('wheelOverlay');
+  if (wheel && wheel.classList.contains('show')) {
+    return;
+  }
+  
+  loadAll(true);
+  
+}, 3 * 60 * 1000); 
+
+function restoreSession() {
+  var savedUser = localStorage.getItem('vg_user');
+  if (savedUser) {
+    try {
+      currentUser = JSON.parse(savedUser);
+      document.getElementById('topbarRight').innerHTML = '<span class="badge">' + currentUser.displayName + '</span><button class="btn-outline" onclick="doLogout()">Útskrá</button>';
+      if (currentUser.role === 'admin') { 
+        showSection('admin'); 
+      } else { 
+        showSection('flokkstjori'); showPage('pg-dash'); 
+      }
+    } catch(e) { localStorage.removeItem('vg_user'); }
+  }
+}
+
+function doLogout() {
+  if (currentUser) {
+    logHistory('login', (currentUser.displayName) + ' skráði sig út', '', '', '', '');
+  }
+  localStorage.removeItem('vg_user');
+  currentUser = null;
+  
+  document.getElementById('topbarRight').innerHTML = '<button class="btn-outline" onclick="showSection(\'login\')">Innskráning</button>';
+  document.getElementById('myDiaryList').innerHTML = '';
+  document.getElementById('myTaskCard').innerHTML = '';
+  document.getElementById('myBagsList').innerHTML = '';
+  document.getElementById('pickupBagsList').innerHTML = '';
+  
+  var flokkstjoriPages = document.querySelectorAll('.page');
+  for (var i = 0; i < flokkstjoriPages.length; i++) { flokkstjoriPages[i].classList.remove('active'); }
+
+  showSection('public');
+  renderPublic();
+}
+
+function renderPublic() {
+  var d = new Date();
+  document.getElementById('todayDate').textContent = getIcelandicDate(d);
+  var grid = document.getElementById('publicGrid');
+  if (!grid) return;
+  if (!groups.length) { grid.innerHTML = '<p style="font-size:13px;color:var(--text-2)">Engir flokkar skráðir.</p>'; return; }
+  
+  var html = '';
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i];
+    var t = getTask(g.taskId);
+    html += '<div class="group-card" onclick="openModal(\'' + g.id + '\')">';
+    html += '<div class="group-name">' + g.name + '</div>';
+    html += '<div class="group-task">' + (t ? t.name : 'Ekkert verkefni') + '</div>';
+    if (t) { html += '<div class="group-loc">&#128205; ' + (t.loc || '') + '</div>'; }
+
+    var groupLeaders = [];
+    for (var j = 0; j < leaders.length; j++) {
+      if (String(leaders[j].gid) === String(g.id)) {
+        var pNum = '';
+        if (leaders[j].phone) {
+          var cleanPhone = String(leaders[j].phone).replace(/\s/g, ''); 
+          pNum = ': <a href="tel:' + cleanPhone + '" onclick="event.stopPropagation()" style="color:var(--green); text-decoration:underline;">' + leaders[j].phone + '</a>';
+        }
+        groupLeaders.push('📞 ' + leaders[j].name + pNum);
+      }
+    }
+    if (groupLeaders.length > 0) { html += '<div style="font-size:12px; font-weight:600; color:var(--text-2); margin-top:8px; line-height:1.6;">' + groupLeaders.join('<br>') + '</div>'; }
+    if (t && t.mapUrl) { html += '<a class="map-pill" style="margin-top:8px;" href="' + t.mapUrl + '" target="_blank" onclick="event.stopPropagation()">&#128506; Opna kort</a>'; }
+    html += '</div>';
+  }
+  
+  var wrap = document.createElement('div');
+  wrap.className = 'groups-grid'; wrap.id = 'publicGrid'; wrap.innerHTML = html;
+  grid.parentNode.replaceChild(wrap, grid);
+}
+
+function openModal(gid) {
+  var g = null, t = null;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].id === gid) { g = groups[i]; break; } }
+  if (!g) return;
+  t = getTask(g.taskId);
+  if (!t) return;
+  
+  var m = document.createElement('div');
+  m.className = 'modal-overlay';
+  m.innerHTML = '<div class="modal"><div class="modal-hdr"><div><div style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;margin-bottom:4px">' + g.name + '</div><div class="modal-title">' + t.name + '</div></div><button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&#215;</button></div><p style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.6">' + (t.desc || '') + '</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><span class="meta-tag">&#128205; ' + (t.loc||'') + '</span></div>' + (t.mapUrl ? '<a href="' + t.mapUrl + '" target="_blank" class="map-pill" style="font-size:13px;padding:8px 14px">&#128506; Opna á Google Maps</a>' : '<p style="font-size:12px;color:var(--text-3)">Engin staðsetning skráð</p>') + '</div>';
+  
+  document.body.appendChild(m);
+  m.addEventListener('click', function(e) { if (e.target === m) m.parentNode.removeChild(m); });
+}
+
+function hasRequestedTaskToday(gid) {
+  var today = todayISO();
+  for (var i = 0; i < appHistory.length; i++) {
+    var h = appHistory[i];
+    var cleanDate = String(h.date || h.dateStr || '').split('T')[0];
+    if (h.gid === gid && h.type === 'assigned' && cleanDate === today) { return true; }
+  }
+  return false;
+}
+
+function renderMyTask() {
+  var g = null;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].id === currentUser.gid) { g = groups[i]; break; } }
+  var t = g ? getTask(g.taskId) : null;
+  
+  var html = '<div class="card"><div class="card-title">' + (t ? t.name : 'Ekkert verkefni úthlutað') + '</div>';
+  html += '<div class="card-sub">' + (t ? (t.desc || '') : '') + '</div>';
+  if (t) {
+    html += '<div class="task-meta"><span class="meta-tag">&#128205; ' + (t.loc||'') + '</span></div>';
+    if (t.mapUrl) html += '<a class="map-pill" href="' + t.mapUrl + '" target="_blank" style="display:inline-flex;margin-bottom:14px;font-size:12px">&#128506; Opna á Google Maps</a><br>';
+  }
+  
+  var groupName = g ? (g.name || '') : '';
+  var isSpecialGroup = (g && g.exp === 4) || (groupName === 'Jokers' || groupName === 'EGO');
+  
+  if (isSpecialGroup) {
+    html += '<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); font-size:12px; color:var(--text-3); font-weight:500;">Ykkar verkefnum er stýrt beint af yfirflokkstjórum.</div>';
+  } else if (hasRequestedTaskToday(currentUser.gid)) {
+    html += '<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); font-size:12px; color:var(--text-3); font-weight:500;">Þið hafið þegar fengið úthlutað nýju verkefni í dag.</div>';
+  } else {
+    html += '<button class="btn-ghost" style="margin-top:10px;" onclick="requestNewTask()">&#9889; Biðja um nýtt verkefni</button>';
+  }
+  
+  html += '</div>';
+  document.getElementById('myTaskCard').innerHTML = html;
+}
+
+function requestNewTask() {
+  var g = null;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].id === currentUser.gid) { g = groups[i]; break; } }
+  
+  var assignedTaskIds = [];
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].taskId) assignedTaskIds.push(String(groups[i].taskId));
+  }
+
+  var ok = [];
+  for (var i = 0; i < tasks.length; i++) {
+    var isDiffOk = false;
+    if (g.exp === 1) { isDiffOk = (tasks[i].diff === 1); } 
+    else if (g.exp === 2) { isDiffOk = (tasks[i].diff === 2); } 
+    else if (g.exp === 3) { isDiffOk = (tasks[i].diff === 2 || tasks[i].diff === 3); }
+    
+    if (tasks[i].diff === 4) { isDiffOk = false; }
+    
+    var isNotCurrent = String(tasks[i].id) !== String(g.taskId);
+    var isNotAssignedToOthers = !assignedTaskIds.includes(String(tasks[i].id));
+    var isZoneOk = String(tasks[i].zone) === String(g.zone);
+    var isNotCompleted = (tasks[i].completed !== 'Já' && tasks[i].completed !== true);
+    
+    if (isDiffOk && isNotCurrent && isNotAssignedToOthers && isZoneOk && isNotCompleted) {
+      ok.push(tasks[i]);
+    }
+  }
+  
+  if (!ok.length) { notify('Engin laus verkefni tiltæk fyrir ykkar svæði eða reynslustig.'); return; }
+  
+  var pick = ok[Math.floor(Math.random() * ok.length)];
+  
+  spinTheWheel(ok, pick, function() {
+    
+    var old = getTask(g.taskId);
+    if (old) {
+      logHistory('completed', 'Verkefni lokið', old.id, old.name, g.id, g.name);
+      old.completed = 'Já';
+      old.completedDate = todayISO();
+      old.completedBy = g.name; 
+      apiCall('upsertRow', {sheet: 'tasks', row: old}, function() {});
+    }
+    
+    g.taskId = pick.id;
+    logHistory('assigned', 'Nýtt verkefni dregið í lukkuhjóli', pick.id, pick.name, g.id, g.name);
+    
+    renderMyTask(); 
+    notify('🎉 Þið fenguð: ' + pick.name + '!');
+    
+    apiCall('assignTaskSingle', {gid: g.id, tid: pick.id}, function(res) {
+      if(res.error) { notify('Villa við að sækja verkefni: ' + res.error); return; }
+      loadAll(); 
+    });
+    
+  });
+}
+
+function renderMyDiary() {
+  var entries = [];
+  for (var i = 0; i < diary.length; i++) {
+    if (String(diary[i].gid) === String(currentUser.gid)) entries.push(diary[i]);
+  }
+  entries.reverse(); 
+
+  var html = '';
+  if (!entries.length) html = '<p style="font-size:13px;color:var(--text-2);margin-bottom:1rem">Engar færslur enn.</p>';
+  else for (var i = 0; i < entries.length; i++) {
+    var attHtml = '';
+    if (entries[i].attendance && entries[i].registered) {
+      var pct = Math.round((entries[i].attendance / entries[i].registered) * 100);
+      attHtml = '<span class="badge" style="float:right;">Mæting: ' + entries[i].attendance + ' / ' + entries[i].registered + ' (' + pct + '%)</span>';
+    } else if (entries[i].attendance) {
+      attHtml = '<span class="badge" style="float:right;">Mæting: ' + entries[i].attendance + '</span>';
+    }
+    var cleanDate = String(entries[i].dateStr || entries[i].date || '').split('T')[0];
+    html += '<div class="diary-entry"><div class="diary-date">' + cleanDate + attHtml + '</div><div class="diary-text">' + entries[i].text + '</div></div>';
+  }
+  document.getElementById('myDiaryList').innerHTML = html;
+  loadTodayDiary();
+}
+
+function calcRatio() {
+  var reg = parseFloat(document.getElementById('diaryRegistered').value);
+  var att = parseFloat(document.getElementById('diaryAttendance').value);
+  var txtEl = document.getElementById('diaryRatioText');
+  if (!isNaN(reg) && !isNaN(att) && reg > 0) {
+    var pct = Math.round((att / reg) * 100);
+    txtEl.textContent = 'Hlutfall mættra: ' + pct + '%';
+  } else { txtEl.textContent = ''; }
+}
+
+function loadTodayDiary() {
+  var today = todayISO();
+  var found = null;
+  for (var i = 0; i < diary.length; i++) {
+    var cleanDate = String(diary[i].date || diary[i].dateStr || '').split('T')[0];
+    if (String(diary[i].gid).trim() === String(currentUser.gid).trim() && cleanDate === today) {
+      found = diary[i]; break; 
+    }
+  }
+
+  var btn = document.getElementById('diarySaveBtn');
+  if (found) {
+    document.getElementById('diaryText').value = found.text || '';
+    document.getElementById('diaryAttendance').value = found.attendance || '';
+    document.getElementById('diaryRegistered').value = found.registered || '';
+    if (btn) btn.textContent = 'Uppfæra færslu dagsins';
+    calcRatio();
+  } else {
+    document.getElementById('diaryText').value = '';
+    document.getElementById('diaryAttendance').value = '';
+    document.getElementById('diaryRegistered').value = '';
+    document.getElementById('diaryRatioText').textContent = '';
+    if (btn) btn.textContent = 'Vista nýja færslu';
+  }
+}
+
+function saveDiary() {
+  var txt = document.getElementById('diaryText').value.trim();
+  var att = document.getElementById('diaryAttendance').value.trim();
+  var reg = document.getElementById('diaryRegistered').value.trim(); 
+  if (!txt) return;
+
+  var btn = document.getElementById('diarySaveBtn');
+  var originalText = 'Vista færslu';
+  if (btn) {
+    originalText = btn.textContent;
+    btn.textContent = 'Vistar... andartak';
+    btn.disabled = true; btn.style.opacity = '0.7';
+  }
+
+  var myGroupName = getMyGroupName();
+  var row = {
+    gid: currentUser.gid || ('admin_' + currentUser.username), 
+    group: myGroupName, 
+    date: todayISO(), dateStr: todayStr(), 
+    text: txt, attendance: att, registered: reg, user: currentUser.username
+  };
+  
+  var histDetail = txt;
+  if (reg && att) {
+    var pct = Math.round((att / reg) * 100);
+    histDetail += ' (Mæting: ' + att + '/' + reg + ' - ' + pct + '%)';
+  } else if (att) { histDetail += ' (Mæting: ' + att + ')'; }
+  
+  apiCall('upsertDiary', {row: row}, function(res) {
+    if (btn) { btn.textContent = originalText; btn.disabled = false; btn.style.opacity = '1'; }
+    if(res.error) { notify('Gat ekki vistað: ' + res.error); return; }
+    
+    notify('Dagbók vistuð');
+    logHistory('diary', histDetail, '', '', currentUser.gid, g ? g.name : '');
+    
+    var existing = false;
+    for (var j = 0; j < diary.length; j++) {
+      var dDate = String(diary[j].date || diary[j].dateStr || '').split('T')[0];
+      if (String(diary[j].gid) === String(currentUser.gid) && dDate === todayISO()) {
+        diary[j] = row; existing = true; break;
+      }
+    }
+    if (!existing) diary.push(row);
+    renderMyDiary(); 
+  });
+}
+
+var myCurrentTools = [];
+
+function loadTodayTools() {
+  var today = todayISO();
+  myCurrentTools = [];
+  for (var i = 0; i < TOOLS.length; i++) { myCurrentTools.push({ name: TOOLS[i], taken: 0, returned: 0 }); }
+
+  for (var i = 0; i < tools.length; i++) {
+    var cleanDate = String(tools[i].date || tools[i].dateStr || '').split('T')[0];
+    if (String(tools[i].gid).trim() === String(currentUser.gid).trim() && cleanDate === today) {
+      for (var j = 0; j < myCurrentTools.length; j++) {
+        if (myCurrentTools[j].name === tools[i].name) {
+          myCurrentTools[j].taken = parseInt(tools[i].taken) || 0;
+          myCurrentTools[j].returned = parseInt(tools[i].returned) || 0;
+        }
+      }
+    }
+  }
+  renderTools();
+}
+
+function renderTools() {
+  document.getElementById('pg-taeki').innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+      <div>
+        <h3 style="font-size:16px; font-weight:600">Verkfæri í dag</h3>
+        <div style="font-size:12px; color:var(--text-2); margin-top:2px;">Skráðu hvað þið takið og skilið</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-outline" onclick="returnAllTools()">Skila öllu</button>
+        <button id="toolsSaveBtn" class="btn-primary" onclick="saveTools()">Vista skrá</button>
+      </div>
+    </div>
+    <div id="toolCardsList"></div>
+  `;
+
+  var html = '';
+  for (var i = 0; i < myCurrentTools.length; i++) {
+    var t = myCurrentTools[i];
+    var missing = t.taken - t.returned;
+    var statusHtml = '';
+    
+    if (t.taken === 0) { statusHtml = '<span class="tool-status-pill" style="background:var(--bg); color:var(--text-3);">Ekkert tekið</span>'; } 
+    else if (missing > 0) { statusHtml = '<span class="tool-status-pill" style="background:var(--red-light); color:var(--red);">Vantar ' + missing + '</span>'; } 
+    else { statusHtml = '<span class="tool-status-pill" style="background:var(--green-light); color:var(--green);">Öllu skilað ✔️</span>'; }
+
+    html += `
+      <div class="tool-card">
+        <div class="tool-card-hdr">
+          <span>${t.name}</span>
+          ${statusHtml}
+        </div>
+        <div class="tool-actions">
+          <div class="tool-action-col">
+            <label>Tekið í morgun</label>
+            <div class="counter">
+              <button class="counter-btn minus" onclick="adjTool(${i},'taken',-1)">−</button>
+              <input type="number" value="${t.taken}" onchange="adjManual(${i},'taken',this.value)" />
+              <button class="counter-btn" onclick="adjTool(${i},'taken',1)">+</button>
+            </div>
+          </div>
+          <div class="tool-action-col">
+            <label>Skilað núna</label>
+            <div class="counter">
+              <button class="counter-btn minus" onclick="adjTool(${i},'returned',-1)">−</button>
+              <input type="number" value="${t.returned}" onchange="adjManual(${i},'returned',this.value)" />
+              <button class="counter-btn" onclick="adjTool(${i},'returned',1)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('toolCardsList').innerHTML = html;
+}
+
+function adjTool(i, field, delta) {
+  myCurrentTools[i][field] = Math.max(0, myCurrentTools[i][field] + delta);
+  if (field === 'returned' && myCurrentTools[i].returned > myCurrentTools[i].taken) {
+    myCurrentTools[i].returned = myCurrentTools[i].taken;
+  }
+  renderTools();
+}
+
+function adjManual(i, field, value) {
+  myCurrentTools[i][field] = Math.max(0, parseInt(value) || 0);
+  if (field === 'returned' && myCurrentTools[i].returned > myCurrentTools[i].taken) {
+    myCurrentTools[i].returned = myCurrentTools[i].taken;
+  }
+  renderTools();
+}
+
+function returnAllTools() {
+  for (var i = 0; i < myCurrentTools.length; i++) { myCurrentTools[i].returned = myCurrentTools[i].taken; }
+  renderTools(); notify('Allt merkt sem skilað. Mundu að vista!');
+}
+
+function saveTools() {
+  var today = todayISO();
+  var myGroupName = getMyGroupName();
+
+  var toolsToSave = [];
+  var summaryLog = [];
+  var hasMissing = false;
+  var hasAnyActivity = false;
+
+  for (var i = 0; i < myCurrentTools.length; i++) {
+    var t = myCurrentTools[i];
+    
+    var alreadyExists = tools.some(function(dbItem) {
+      var dbDate = (dbItem.date || "").split('T')[0];
+      return dbItem.gid === currentUser.gid && dbDate === today && dbItem.name === t.name;
+    });
+
+    if (t.taken > 0 || t.returned > 0 || alreadyExists) {
+      toolsToSave.push({
+        gid: currentUser.gid,
+        group: myGroupName,
+        date: today,
+        name: t.name,
+        taken: t.taken,
+        returned: t.returned
+      });
+      
+      if (t.taken > 0 || t.returned > 0) hasAnyActivity = true;
+      
+      var missing = t.taken - t.returned;
+      if (missing > 0) {
+        summaryLog.push(t.name + ' (Vantar ' + missing + ')');
+        hasMissing = true;
+      }
+    }
+  }
+
+  if (toolsToSave.length === 0) {
+    notify('Ekkert til að vista');
+    return;
+  }
+
+  var btn = document.getElementById('toolsSaveBtn');
+  var originalText = 'Vista skrá';
+  if (btn) {
+    originalText = btn.textContent;
+    btn.textContent = 'Vistar...';
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+  }
+
+  apiCall('upsertTools', {tools: toolsToSave}, function(res) {
+    if (btn) { btn.textContent = originalText; btn.disabled = false; btn.style.opacity = '1'; }
+    if (res.error) { notify('Villa: ' + res.error); return; }
+    
+    var histMsg = hasMissing ? 'Vantar að skila: ' + summaryLog.join(', ') : (hasAnyActivity ? 'Öllum verkfærum skilað!' : 'Verkfæraskrá hreinsuð');
+    logHistory('tools', histMsg, '', '', currentUser.gid, myGroupName);
+    notify('Verkfæraskrá vistuð');
+    
+    for (var j=0; j<toolsToSave.length; j++) {
+      var found = false;
+      for (var k=0; k<tools.length; k++) {
+        var tDate = (tools[k].date || "").split('T')[0];
+        if (tools[k].gid === toolsToSave[j].gid && tDate === today && tools[k].name === toolsToSave[j].name) {
+          tools[k].taken = toolsToSave[j].taken;
+          tools[k].returned = toolsToSave[j].returned;
+          found = true; break;
+        }
+      }
+      if(!found) tools.push(toolsToSave[j]);
+    }
+    renderTools();
+  });
+}
+
+function initReportMap() {
+  if (!reportMap) {
+    reportMap = L.map('reportMap').setView([64.0886, -21.9066], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(reportMap);
+    reportMarker = L.marker([64.0886, -21.9066], {draggable: true}).addTo(reportMap);
+
+    reportMarker.on('dragend', function(e) {
+      var pos = e.target.getLatLng();
+      document.getElementById('bagLat').value = pos.lat;
+      document.getElementById('bagLng').value = pos.lng;
+      document.getElementById('gpsStatus').textContent = '📍 Valdi af korti';
+    });
+
+    reportMap.on('click', function(e) {
+      reportMarker.setLatLng(e.latlng);
+      document.getElementById('bagLat').value = e.latlng.lat;
+      document.getElementById('bagLng').value = e.latlng.lng;
+      document.getElementById('gpsStatus').textContent = '📍 Valdi af korti';
+    });
+  }
+  setTimeout(function() { reportMap.invalidateSize(); }, 200);
+}
+
+function getGPS() {
+  var btn = document.getElementById('gpsStatus');
+  btn.textContent = 'Leita...';
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      document.getElementById('bagLat').value = pos.coords.latitude;
+      document.getElementById('bagLng').value = pos.coords.longitude;
+      btn.textContent = '✔️ GPS Hnit fundin';
+      if (reportMap && reportMarker) {
+        reportMap.setView([pos.coords.latitude, pos.coords.longitude], 16);
+        reportMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+      }
+    }, function(err) {
+      btn.textContent = '❌ Tókst ekki'; notify('Gat ekki fundið staðsetningu. Er kveikt á GPS?');
+    });
+  } else { notify('Vafrinn styður ekki GPS'); }
+}
+
+function saveBags() {
+  var qty = document.getElementById('bagQty').value;
+  var loc = document.getElementById('bagLoc').value.trim();
+  var lat = document.getElementById('bagLat').value || (reportMarker ? reportMarker.getLatLng().lat : '');
+  var lng = document.getElementById('bagLng').value || (reportMarker ? reportMarker.getLatLng().lng : '');
+
+  if (!lat || !lng) { notify('Vinsamlegast veldu staðsetningu á kortinu'); return; }
+
+  var myGroupName = getMyGroupName();
+  var currentGid = currentUser.gid || ('admin_' + currentUser.username);
+
+  var btn = document.getElementById('bagSaveBtn');
+  var origText = btn.textContent;
+  btn.textContent = 'Vistar...'; btn.disabled = true;
+
+  var theBag = {
+    id: 'b' + Date.now(), 
+    gid: currentGid, 
+    groupName: myGroupName, 
+    date: todayISO(), 
+    qty: qty, 
+    loc: loc, 
+    lat: lat, 
+    lng: lng, 
+    pickedUp: '', 
+    pickedUpBy: '' 
+  };
+
+  apiCall('upsertRow', {sheet: 'bags', row: theBag}, function(res) {
+    btn.textContent = origText; btn.disabled = false;
+    if(res.error) { notify('Villa: ' + res.error); return; }
+    
+    notify('Pokar skráðir!');
+    bags.push(theBag);
+    document.getElementById('bagLoc').value = '';
+    document.getElementById('gpsStatus').textContent = '📍 Sækja GPS hnit';
+    renderMyBags();
+  });
+}
+
+function renderMyBags() {
+  var html = '';
+  var today = todayISO();
+  var currentGid = currentUser.gid || ('admin_' + currentUser.username);
+  for (var i = 0; i < bags.length; i++) {
+    if (bags[i].gid === currentGid && String(bags[i].date).includes(today)) {
+      var isPicked = (bags[i].pickedUp === 'Já');
+      
+      html += '<div class="group-list-item">';
+      html += '<div style="flex:1;"><strong>' + bags[i].qty + ' pokar</strong><br><span style="font-size:12px;color:var(--text-2)">' + (bags[i].loc || 'Engin lýsing') + '</span></div>';
+      
+      if (isPicked) {
+        html += '<span class="status-ok">✔️ Sótt</span>';
+      } else {
+        html += '<button class="del-btn" onclick="deleteMyBag(\'' + bags[i].id + '\')" style="margin-left:10px;">&#215;</button>';
+      }
+      html += '</div>';
+    }
+  }
+  if(!html) html = '<p style="font-size:13px;color:var(--text-2)">Engir pokar skráðir í dag.</p>';
+  document.getElementById('myBagsList').innerHTML = html;
+}
+
+function deleteMyBag(id) {
+  if (!confirm('Viltu eyða þessari tilkynningu?')) return;
+
+  apiCall('deleteRow', {sheet: 'bags', id: id}, function(res) {
+    if(res.error) notify('Villa: ' + res.error);
+  });
+
+  bags = bags.filter(function(b) { return b.id !== id; });
+
+  renderMyBags();
+  notify('Tilkynning eytt');
+}
+
+function renderBags() {
+  var html = '', activeBags = [];
+  
+  for (var i = 0; i < bags.length; i++) {
+
+    if (bags[i].pickedUp !== 'Já') {
+      activeBags.push(bags[i]);
+      
+      var bDate = String(bags[i].date).split('T')[0];
+      var dParts = bDate.split('-');
+      var niceDate = (dParts.length === 3) ? (dParts[2] + '.' + dParts[1] + '.' + dParts[0]) : bDate;
+
+      html += '<div class="group-list-item">';
+      html += '<div><strong>' + bags[i].groupName + ' (Pokar: ' + bags[i].qty + ')</strong><br>';
+      html += '<span style="font-size:11px; font-weight:700; color:var(--green);">' + niceDate + '</span> &bull; ';
+      html += '<span style="font-size:12px;color:var(--text-2)">' + bags[i].loc + '</span></div>';
+      html += '<div style="display:flex;gap:6px;">';
+      html += '<a class="btn-outline" href="https://maps.google.com/?q=' + bags[i].lat + ',' + bags[i].lng + '" target="_blank" style="padding:4px 8px; font-size:11px;">Kort</a>';
+      html += '<button class="btn-outline" onclick="markBagPickedUp(\'' + bags[i].id + '\')" style="padding:4px 8px; font-size:11px; border-color:var(--green); color:var(--green)">✔️ Sótt</button>';
+      html += '</div></div>';
+    }
+  }
+  
+  if(!html) html = '<p style="font-size:13px;color:var(--text-2)">Engir pokar bíða þess að vera sóttir.</p>';
+  document.getElementById('pickupBagsList').innerHTML = html;
+
+  if (!map) {
+    map = L.map('bagsMap').setView([64.0886, -21.9066], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  }
+  setTimeout(function() { map.invalidateSize(); }, 200);
+
+  for(var i=0; i<markers.length; i++) { map.removeLayer(markers[i]); }
+  markers = [];
+
+  for (var i = 0; i < activeBags.length; i++) {
+    var b = activeBags[i];
+    
+    var bDate = String(b.date).split('T')[0];
+    var dParts = bDate.split('-');
+    var niceDate = (dParts.length === 3) ? (dParts[2] + '.' + dParts[1] + '.' + dParts[0]) : bDate;
+    
+    var popupHtml = "<b>" + b.groupName + "</b><br>" + b.qty + " pokar<br><span style='font-size:11px; color:#1D9E75; font-weight:700;'>" + niceDate + "</span><br>" + b.loc;
+    
+    var marker = L.marker([b.lat, b.lng]).addTo(map).bindPopup(popupHtml);
+    markers.push(marker);
+  }
+}
+
+function markBagPickedUp(id) {
+  if (!confirm('Ertu viss um að búið sé að sækja þessa poka?')) return;
+  var theBag = null;
+  for (var i = 0; i < bags.length; i++) {
+    if (bags[i].id === id) { 
+      bags[i].pickedUp = 'Já'; 
+      bags[i].pickedUpBy = currentUser.displayName;
+      theBag = bags[i]; 
+      break; 
+    }
+  }
+  if (theBag) {
+    renderBags(); 
+    notify('Poki merktur sem sóttur!');
+    
+    var g = null;
+    for (var i = 0; i < groups.length; i++) { if (groups[i].id === currentUser.gid) { g = groups[i]; break; } }
+    logHistory('completed', 'Sótti ' + theBag.qty + ' poka frá ' + theBag.groupName, '', '', currentUser.gid, g ? g.name : '');
+    
+    apiCall('upsertRow', {sheet: 'bags', row: theBag}, function() { loadAll(); });
+  }
+}
+
+function openRouteMap() {
+  var bagCoords = [];
+  
+  for (var i = 0; i < bags.length; i++) {
+    if (bags[i].lat && bags[i].lng && bags[i].pickedUp !== 'Já') {
+      bagCoords.push(bags[i].lat + ',' + bags[i].lng);
+    }
+  }
+  
+  if (bagCoords.length === 0) { 
+    notify('Engir pokar bíða'); 
+    return; 
+  }
+
+  var url = 'https://www.google.com/maps/dir/My+Location/' + bagCoords.join('/');
+  
+  window.open(url, '_blank');
+}
+
+function renderAdminOverview() {
+  var dateInput = document.getElementById('overviewDate');
+  var selectedDate = dateInput.value || todayISO();
+  dateInput.value = selectedDate;
+
+  var totalGroups = 0, diariesDone = 0, totalMissingTools = 0, listHtml = '';
+
+  for (var i = 0; i < groups.length; i++) {
+    var g = groups[i];
+    var safeName = g.name.trim().toLowerCase();
+    if (safeName === 'jokers' || safeName === 'ego' || safeName.includes('yfirflokkstjór')) continue;
+    
+    totalGroups++;
+    var hasDiary = false;
+    for (var d = 0; d < diary.length; d++) {
+      var dDate = String(diary[d].date || diary[d].dateStr || '').split('T')[0];
+      if (dDate === selectedDate && String(diary[d].gid) === String(g.id)) { hasDiary = true; break; }
+    }
+    if (hasDiary) diariesDone++;
+
+    var toolsTaken = false, missingToolsInGroup = 0;
+    for (var t = 0; t < tools.length; t++) {
+      var tDate = String(tools[t].date || tools[t].dateStr || '').split('T')[0];
+      if (tDate === selectedDate && String(tools[t].gid) === String(g.id)) {
+        toolsTaken = true;
+        var m = parseInt(tools[t].taken) - parseInt(tools[t].returned);
+        if (m > 0) missingToolsInGroup += m;
+      }
+    }
+    totalMissingTools += missingToolsInGroup;
+
+    listHtml += '<div class="group-list-item" style="padding: 12px; align-items: flex-start;">';
+    listHtml += '<div style="flex:1; min-width: 140px;"><div style="font-size:14px; font-weight:700;">' + g.name + '</div></div>';
+    var diaryBadge = hasDiary ? '<span style="color:var(--green); font-size:12px; font-weight:600;">✔️ Dagbók skráð</span>' : '<span style="color:var(--red); font-size:12px; font-weight:600;">❌ Vantar dagbók</span>';
+    var toolBadge = '';
+    if (!toolsTaken) { toolBadge = '<span style="color:var(--text-3); font-size:12px; font-weight:600;">Engin verkfæri tekin</span>'; } 
+    else if (missingToolsInGroup > 0) { toolBadge = '<span style="color:var(--red); font-size:12px; font-weight:600;">⚠️ Vantar ' + missingToolsInGroup + ' verkfæri</span>'; } 
+    else { toolBadge = '<span style="color:var(--green); font-size:12px; font-weight:600;">✔️ Verkfærum skilað</span>'; }
+
+    listHtml += '<div style="display:flex; flex-direction:column; gap:4px; text-align:right;">' + diaryBadge + toolBadge + '</div></div>';
+  }
+
+  var statsHtml = '<div class="stat-card"><div class="stat-num" style="' + ((diariesDone === totalGroups && totalGroups > 0) ? 'color:var(--green);' : '') + '">' + diariesDone + ' / ' + totalGroups + '</div><div class="stat-lbl">Dagbækur skráðar</div></div>';
+  statsHtml += '<div class="stat-card"><div class="stat-num" style="' + (totalMissingTools > 0 ? 'color:var(--red);' : 'color:var(--green);') + '">' + totalMissingTools + '</div><div class="stat-lbl">Verkfæri óskilað</div></div>';
+
+  document.getElementById('overviewStats').innerHTML = statsHtml;
+  document.getElementById('overviewGroups').innerHTML = (totalGroups === 0) ? '<p style="font-size:13px;color:var(--text-2)">Engir vinnuhópar skráðir í kerfið (eða bara stjórnendahópar).</p>' : listHtml;
+}
+
+function renderAdminGroups() {
+  var html = '<div class="filter-row"><h3>Flokkar (' + groups.length + ')</h3></div>';
+  if (!groups.length) { html += '<p style="font-size:13px;color:var(--text-2)">Engir flokkar.</p>'; }
+  else for (var i = 0; i < groups.length; i++) {
+    var g = groups[i];
+    var t = getTask(g.taskId);
+    
+    var filteredTasks = tasks.filter(function(tk) {
+      var isComp = (tk.completed === 'Já' || tk.completed === true);
+      var isCurrent = (String(tk.id) === String(g.taskId));
+      
+      if (isComp && !isCurrent) return false;
+
+      var tDiff = parseInt(tk.diff) || 0; 
+
+      if (tDiff === 0) return true;
+
+      if (g.exp === 1) return tDiff === 1; 
+      if (g.exp === 2) return tDiff === 2; 
+      if (g.exp === 3) return (tDiff === 2 || tDiff === 3);
+      if (g.exp === 4) return true;
+      return false;
+    });
+
+    filteredTasks.sort(function(a, b) {
+      var aDiff = parseInt(a.diff) || 99; 
+      var bDiff = parseInt(b.diff) || 99;
+      
+      if (aDiff !== bDiff) return aDiff - bDiff;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'is'); 
+    });
+
+    var opts = '<option value="">-- velja verkefni --</option>';
+    for (var k = 0; k < filteredTasks.length; k++) {
+       var tk = filteredTasks[k];
+       var selected = (String(tk.id) === String(g.taskId)) ? 'selected' : '';
+       var label = tk.name;
+       if (parseInt(tk.diff) > 0) label += ' (Stig ' + tk.diff + ')';
+       else label += ' (Sérverkefni)';
+       
+       opts += '<option value="' + tk.id + '" ' + selected + '>' + label + '</option>';
+    }
+    
+    html += '<div class="group-list-item">';
+    html += '<div style="flex:1;min-width:160px"><div class="group-item-name">' + g.name + '</div><div class="group-item-sub">' + (ZONES[g.zone]||'Miðsvæðið') + ' &bull; ' + (EXP[g.exp]||'') + ' &bull; ' + (t ? t.name : 'Ekkert verkefni') + '</div></div>';
+    html += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+    html += '<select class="sm" onchange="setExp(\'' + g.id + '\',+this.value)"><option value="1" ' + (g.exp==1?'selected':'') + '>Byrjandi</option><option value="2" ' + (g.exp==2?'selected':'') + '>Miðlungs</option><option value="3" ' + (g.exp==3?'selected':'') + '>Reyndur</option><option value="4" ' + (g.exp==4?'selected':'') + '>Sérflokkur</option></select>';
+    html += '<select class="sm" style="max-width:200px;" onchange="assignTask(\'' + g.id + '\',this.value)">' + opts + '</select>';
+    html += '<button class="btn-outline" style="font-size:12px;padding:5px 10px" onclick="startEditGroup(\'' + g.id + '\')">&#x270E; Breyta</button>';
+    html += '<button class="del-btn" onclick="deleteGroup(\'' + g.id + '\')">&#215;</button>';
+    html += '</div></div>';
+  }
+  document.getElementById('adminGroupList').innerHTML = html;
+}
+
+function startEditGroup(gid) {
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].id === gid) {
+      editingGroupId = gid;
+      document.getElementById('groupName').value = groups[i].name;
+      document.getElementById('groupExp').value = groups[i].exp;
+      document.getElementById('groupFormTitle').textContent = 'Breyta flokki';
+      document.getElementById('groupSaveBtn').textContent = 'Vista breytingar';
+      document.getElementById('groupCancelBtn').style.display = '';
+      document.getElementById('groupFormCard').scrollIntoView({behavior:'smooth'});
+      document.getElementById('groupZone').value = groups[i].zone || '1';
+      break;
+    }
+  }
+}
+
+function cancelGroupEdit() {
+  editingGroupId = null;
+  document.getElementById('groupName').value = '';
+  document.getElementById('groupExp').value = '2';
+  document.getElementById('groupFormTitle').textContent = 'Bæta við flokki';
+  document.getElementById('groupSaveBtn').textContent = 'Bæta við flokki';
+  document.getElementById('groupCancelBtn').style.display = 'none';
+  document.getElementById('groupZone').value = '1';
+}
+
+function saveGroup() {
+  var zone = document.getElementById('groupZone').value;
+  var name = document.getElementById('groupName').value.trim();
+  if (!name) { notify('Vantar nafn flokks'); return; }
+  var exp = parseInt(document.getElementById('groupExp').value);
+  var theGroup = null;
+
+  if (editingGroupId) {
+    for (var i = 0; i < groups.length; i++) {
+      if (groups[i].id === editingGroupId) {
+        var oldName = groups[i].name;
+        groups[i].name = name; groups[i].zone = zone; groups[i].exp = exp;
+        theGroup = groups[i];
+        logHistory('edit_group', '"' + oldName + '" -> "' + name + '"', '', '', theGroup.id, name);
+        break;
+      }
+    }
+  } else {
+    theGroup = {id: 'g'+Date.now(), name: name, exp: exp, zone: zone, taskId: ''};
+    groups.push(theGroup);
+    logHistory('create_group', '"' + name + '"', '', '', theGroup.id, name);
+  }
+  
+  if (theGroup) {
+    apiCall('upsertRow', {sheet: 'groups', row: theGroup}, function() {});
+    notify(editingGroupId ? 'Flokkur uppfærður' : 'Flokki bætt við');
+    cancelGroupEdit();
+    renderAdminGroups();
+    renderPublic();
+  }
+}
+
+function deleteGroup(gid) {
+  var g = null;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].id === gid) { g = groups[i]; break; } }
+  if (!confirm('Eyða flokki "' + (g ? g.name : '') + '"?')) return;
+  
+  logHistory('delete_group', '"' + (g ? g.name : '') + '"', '', '', gid, g ? g.name : '');
+  groups = groups.filter(function(x) { return x.id !== gid; });
+  apiCall('deleteRow', {sheet: 'groups', id: gid}, function() {});
+  renderAdminGroups(); renderPublic(); notify('Flokki eytt');
+}
+
+function setExp(gid, exp) {
+  var theGroup = null;
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].id === gid) {
+      groups[i].exp = exp; theGroup = groups[i];
+      logHistory('edit_group', groups[i].name + ' uppfærði reynslu', '', '', gid, groups[i].name);
+      break;
+    }
+  }
+  if(theGroup) apiCall('upsertRow', {sheet: 'groups', row: theGroup}, function() {});
+  renderAdminGroups();
+}
+
+function assignTask(gid, tid) {
+  var g = null;
+  for (var i = 0; i < groups.length; i++) { if (groups[i].id === gid) { g = groups[i]; break; } }
+  if (!g) return;
+  var taskName = '';
+  var t = getTask(tid);
+  if (t) taskName = t.name;
+  if (tid) logHistory('assigned', 'Stjórnandi úthlutaði verkefni', tid, taskName, gid, g.name);
+  
+  g.taskId = tid || '';
+  apiCall('assignTaskSingle', {gid: gid, tid: (tid || '')}, function() {});
+  
+  renderAdminGroups(); renderTaskList(); renderPublic(); notify('Verkefni úthlutað');
+}
+
+function startEditTask(tid) {
+  var t = getTask(tid);
+  if (!t) return;
+  editingTaskId = tid;
+  document.getElementById('taskName').value = t.name;
+  document.getElementById('taskDiff').value = t.diff;
+  document.getElementById('taskLoc').value = t.loc || '';
+  document.getElementById('taskDesc').value = t.desc || '';
+  document.getElementById('taskMap').value = t.mapUrl || '';
+  document.getElementById('taskZone').value = t.zone || '1';
+  
+  document.getElementById('taskLat').value = t.lat || '';
+  document.getElementById('taskLng').value = t.lng || '';
+  var statusEl = document.getElementById('adminMapStatus');
+  
+  if (t.lat && t.lng) {
+    statusEl.textContent = '📍 Pinni settur - Hægt að draga til að færa';
+    statusEl.style.color = 'var(--green)';
+    if (!adminTaskMarker && adminTaskMap) {
+      adminTaskMarker = L.marker([t.lat, t.lng], {draggable: true}).addTo(adminTaskMap);
+    } else if (adminTaskMarker) {
+      adminTaskMarker.setLatLng([t.lat, t.lng]);
+    }
+    if(adminTaskMap) adminTaskMap.setView([t.lat, t.lng], 16);
+  } else {
+    statusEl.textContent = 'Ekkert merkt - Smelltu á kortið til að setja pinna';
+    statusEl.style.color = 'var(--text-3)';
+    if (adminTaskMarker && adminTaskMap) {
+      adminTaskMap.removeLayer(adminTaskMarker);
+      adminTaskMarker = null;
+    }
+  }
+  
+  document.getElementById('taskFormTitle').textContent = 'Breyta verkefni';
+  document.getElementById('taskSaveBtn').textContent = 'Vista breytingar';
+  document.getElementById('taskCancelBtn').style.display = '';
+  document.getElementById('taskFormCard').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelTaskEdit() {
+  editingTaskId = null;
+  document.getElementById('taskName').value = '';
+  document.getElementById('taskDiff').value = '1';
+  document.getElementById('taskLoc').value = '';
+  document.getElementById('taskDesc').value = '';
+  document.getElementById('taskMap').value = '';
+  document.getElementById('taskZone').value = '1';
+  document.getElementById('taskLat').value = '';
+  document.getElementById('taskLng').value = '';
+  var statusEl = document.getElementById('adminMapStatus');
+  statusEl.textContent = 'Ekkert merkt - Smelltu á kortið til að setja pinna';
+  statusEl.style.color = 'var(--text-3)';
+  if (adminTaskMarker && adminTaskMap) {
+    adminTaskMap.removeLayer(adminTaskMarker);
+    adminTaskMarker = null;
+  }
+
+  document.getElementById('taskFormTitle').textContent = 'Bæta við verkefni';
+  document.getElementById('taskSaveBtn').textContent = 'Bæta við verkefni';
+  document.getElementById('taskCancelBtn').style.display = 'none';
+}
+
+function addTask() {
+  var zone = document.getElementById('taskZone').value;
+  var name = document.getElementById('taskName').value.trim();
+  if (!name) { notify('Vantar heiti á verkefni'); return; }
+  
+  var diff = parseInt(document.getElementById('taskDiff').value);
+  var loc = document.getElementById('taskLoc').value.trim();
+  var desc = document.getElementById('taskDesc').value.trim();
+  var mapUrl = document.getElementById('taskMap').value.trim();
+  var lat = document.getElementById('taskLat').value;
+  var lng = document.getElementById('taskLng').value;
+  
+  if (!mapUrl && lat && lng) {
+    mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+  }
+
+  var theTask = null;
+
+  if (editingTaskId) {
+    for (var i = 0; i < tasks.length; i++) {
+      if (tasks[i].id === editingTaskId) {
+        tasks[i].name = name; tasks[i].diff = diff; tasks[i].loc = loc;
+        tasks[i].desc = desc; tasks[i].mapUrl = mapUrl; tasks[i].zone = zone;
+        tasks[i].lat = lat; tasks[i].lng = lng;
+        theTask = tasks[i];
+        logHistory('edit_task', 'Breytti verkefni: ' + name, editingTaskId, name, '', '');
+        break;
+      }
+    }
+  } else {
+    theTask = {
+      id: 't'+Date.now(), name: name, diff: diff, zone: zone, loc: loc, 
+      desc: desc, mapUrl: mapUrl, lat: lat, lng: lng, completed: '', completedDate: ''
+    };
+    tasks.push(theTask);
+    logHistory('create_task', 'Nýtt verkefni: ' + name, theTask.id, name, '', '');
+  }
+  
+  if (theTask) {
+    apiCall('upsertRow', {sheet: 'tasks', row: theTask}, function() {});
+    notify(editingTaskId ? 'Verkefni uppfært' : 'Verkefni bætt við');
+    cancelTaskEdit();
+    renderTaskList();
+    renderAdminGroups(); 
+    renderPublic(); 
+  }
+}
+
+function deleteTask(tid) {
+  var t = getTask(tid);
+  if (!confirm('Eyða verkefni "' + (t ? t.name : '') + '"?')) return;
+  
+  logHistory('delete_task', '"' + (t ? t.name : '') + '"', tid, t ? t.name : '', '', '');
+  tasks = tasks.filter(function(x) { return String(x.id) !== String(tid); });
+  for (var i = 0; i < groups.length; i++) { if (String(groups[i].taskId) === String(tid)) groups[i].taskId = ''; }
+  
+  apiCall('deleteRow', {sheet: 'tasks', id: tid}, function() {});
+  renderTaskList(); renderAdminGroups(); renderPublic(); notify('Verkefni eytt');
+}
+
+function toggleTaskComplete(tid) {
+  var theTask = null;
+  for (var i = 0; i < tasks.length; i++) {
+    if (tasks[i].id === tid) {
+      if (tasks[i].completed) {
+        tasks[i].completed = ''; tasks[i].completedDate = ''; tasks[i].completedBy = '';
+      } else {
+        tasks[i].completed = 'Já'; tasks[i].completedDate = todayISO();
+        
+        var assignedGroupName = 'Stjórnandi';
+        for (var j = 0; j < groups.length; j++) {
+          if (String(groups[j].taskId) === String(tid)) {
+            assignedGroupName = groups[j].name;
+            groups[j].taskId = '';
+            apiCall('assignTaskSingle', {gid: groups[j].id, tid: ''}, function(){});
+            break;
+          }
+        }
+        tasks[i].completedBy = assignedGroupName;
+      }
+      theTask = tasks[i];
+      break;
+    }
+  }
+  if(theTask) apiCall('upsertRow', {sheet: 'tasks', row: theTask}, function() {});
+  renderTaskList(); renderAdminGroups(); renderPublic(); notify('Stöðu verkefnis breytt');
+}
+
+function renderTaskList() {
+  var inProg = [];
+  var avail = [];
+  var comp = [];
+
+  for (var i = 0; i < tasks.length; i++) {
+    var t = tasks[i];
+    var isCompleted = (t.completed === 'Já' || t.completed === true);
+    
+    var assignedGroup = null;
+    for (var j = 0; j < groups.length; j++) {
+      if (String(groups[j].taskId) === String(t.id)) { assignedGroup = groups[j]; break; }
+    }
+    
+    t._tempGroup = assignedGroup;
+
+    if (isCompleted) comp.push(t);
+    else if (assignedGroup) inProg.push(t);
+    else avail.push(t);
+  }
+
+  function sortDiffAndName(a, b) {
+    var diffA = parseInt(a.diff) || 0, diffB = parseInt(b.diff) || 0;
+    var valA = (diffA === 0) ? 99 : diffA, valB = (diffB === 0) ? 99 : diffB;
+    if (valA !== valB) return valA - valB;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'is');
+  }
+  inProg.sort(sortDiffAndName);
+  avail.sort(sortDiffAndName);
+
+  comp.sort(function(a, b) {
+    var dateA = a.completedDate ? String(a.completedDate).split('T')[0] : '9999-99-99';
+    var dateB = b.completedDate ? String(b.completedDate).split('T')[0] : '9999-99-99';
+    
+    if (dateA !== dateB) {
+      return dateA.localeCompare(dateB); 
+    }
+
+    return String(a.name || '').localeCompare(String(b.name || ''), 'is');
+  });
+
+  function buildCardsHtml(arr, category) {
+    var html = '';
+    for (var k = 0; k < arr.length; k++) {
+      var t = arr[k];
+      var cleanCompDate = t.completedDate ? String(t.completedDate).split('T')[0] : '';
+      var statusHtml = '';
+      
+      if (category === 'comp') {
+        var finisher = t.completedBy ? ' af ' + t.completedBy : '';
+        statusHtml = '<span style="color:var(--green);font-weight:700;">✔️ Klárað (' + cleanCompDate + ')' + finisher + '</span>';
+      } else if (category === 'inProg') {
+        statusHtml = '<span style="color:var(--text);font-weight:600;">Í vinnslu hjá: <span style="color:var(--green)">' + t._tempGroup.name + '</span></span>';
+      } else {
+        statusHtml = '<span style="color:var(--text-3);font-weight:600;">Laust (Óúthlutað)</span>';
+      }
+
+      var diffLabel = '*';
+      if (parseInt(t.diff) > 0) diffLabel = (parseInt(t.diff) === 4) ? 'Sérverkefni' : 'Stig ' + t.diff;
+
+      var cardHtml = '<div class="task-list-item">';
+      cardHtml += '<div><div class="task-item-name">' + t.name + '</div><div class="task-item-sub">' + (ZONES[t.zone]||'Miðsvæðið') + ' &bull; ' + (t.desc||'') + ' &bull; ' + (t.loc||'') + ' &bull; ' + diffLabel + (t.lat ? ' &bull; 📍 Á korti' : '') + '<br><div style="margin-top:6px;">' + statusHtml + '</div></div></div>';
+      cardHtml += '<div style="display:flex;gap:6px;align-items:center;flex-direction:column;min-width:100px;">';
+      cardHtml += '<div style="display:flex;gap:6px;width:100%;">';
+      cardHtml += '<button class="btn-outline" style="flex:1;font-size:12px;padding:5px 0" onclick="startEditTask(\'' + t.id + '\')">&#x270E;</button>';
+      cardHtml += '<button class="del-btn" style="padding:0 8px" onclick="deleteTask(\'' + t.id + '\')">&#215;</button>';
+      cardHtml += '</div>';
+      var btnText = (category === 'comp') ? 'Opna aftur' : 'Merkja klárað';
+      cardHtml += '<button class="btn-outline" style="font-size:11px;padding:4px 8px;width:100%;" onclick="toggleTaskComplete(\'' + t.id + '\')">' + btnText + '</button>';
+      cardHtml += '</div></div>';
+      
+      html += cardHtml;
+    }
+    return html;
+  }
+
+  var htmlInProgress = buildCardsHtml(inProg, 'inProg');
+  var htmlAvailable  = buildCardsHtml(avail, 'avail');
+  var htmlCompleted  = buildCardsHtml(comp, 'comp');
+
+  var navHtml = '<div class="inner-nav" style="margin-top: 1rem; margin-bottom: 1.5rem;">';
+  navHtml += '<button class="' + (currentTaskTab === 'available' ? 'active' : '') + '" onclick="switchTaskTab(\'available\')">Óklárað (' + avail.length + ')</button>';
+  navHtml += '<button class="' + (currentTaskTab === 'in-progress' ? 'active' : '') + '" onclick="switchTaskTab(\'in-progress\')">Í vinnslu (' + inProg.length + ')</button>';
+  navHtml += '<button class="' + (currentTaskTab === 'completed' ? 'active' : '') + '" onclick="switchTaskTab(\'completed\')">Klárað (' + comp.length + ')</button>';
+  navHtml += '<button class="' + (currentTaskTab === 'map-view' ? 'active' : '') + '" onclick="switchTaskTab(\'map-view\')">Kort af öllu</button>';
+  navHtml += '</div>';
+
+  var finalHtml = navHtml;
+
+  finalHtml += '<div style="display:' + (currentTaskTab === 'in-progress' ? 'block' : 'none') + '">';
+  finalHtml += htmlInProgress || '<p style="font-size:13px;color:var(--text-2)">Engin verkefni í vinnslu.</p>';
+  finalHtml += '</div>';
+
+  finalHtml += '<div style="display:' + (currentTaskTab === 'available' ? 'block' : 'none') + '">';
+  finalHtml += htmlAvailable || '<p style="font-size:13px;color:var(--text-2)">Engin laus verkefni.</p>';
+  finalHtml += '</div>';
+
+  finalHtml += '<div style="display:' + (currentTaskTab === 'completed' ? 'block' : 'none') + '">';
+  finalHtml += htmlCompleted || '<p style="font-size:13px;color:var(--text-2)">Engin kláruð verkefni.</p>';
+  finalHtml += '</div>';
+
+  document.getElementById('taskListAdmin').innerHTML = finalHtml;
+
+  var mapWrap = document.getElementById('allTasksMapWrap');
+  if (currentTaskTab === 'map-view') {
+    if (mapWrap) mapWrap.style.display = 'block';
+    renderAllTasksMap();
+  } else {
+    if (mapWrap) mapWrap.style.display = 'none';
+  }
+}
+
+function renderAdminTools() {
+  var sel = document.getElementById('toolsGroupFilter');
+  var dateInput = document.getElementById('toolsDateFilter');
+  if (sel && sel.options.length <= 1) {
+    for (var i = 0; i < groups.length; i++) {
+      var o = document.createElement('option');
+      o.value = groups[i].id; o.textContent = groups[i].name; sel.appendChild(o);
+    }
+  }
+  
+  var groupF = sel ? sel.value : '', dateF = dateInput ? dateInput.value : ''; 
+  var grouped = {};
+  for (var i = 0; i < tools.length; i++) {
+    var cleanDate = String(tools[i].date || tools[i].dateStr || '').split('T')[0];
+    var matchGroup = !groupF || String(tools[i].gid) === groupF;
+    var matchDate = !dateF || cleanDate === dateF;
+    
+    if (matchGroup && matchDate) {
+      var key = cleanDate + '_' + tools[i].gid;
+      if (!grouped[key]) { grouped[key] = { date: cleanDate, groupName: tools[i].group || 'Óþekktur flokkur', items: [] }; }
+      grouped[key].items.push(tools[i]);
+    }
+  }
+  
+  var keys = Object.keys(grouped).sort().reverse(); 
+  var html = '';
+  if (!keys.length) { html = '<p style="font-size:13px;color:var(--text-2)">Engin verkfæraskráning fannst miðað við þessa síu.</p>'; } 
+  else {
+    for (var k = 0; k < keys.length; k++) {
+      var gData = grouped[keys[k]];
+      html += '<div class="diary-entry"><div class="diary-group">' + gData.groupName + '</div><div class="diary-date" style="margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:6px;">' + gData.date + '</div><div style="display:flex; flex-direction:column; gap:8px;">';
+      for (var j = 0; j < gData.items.length; j++) {
+        var item = gData.items[j];
+        var missing = parseInt(item.taken) - parseInt(item.returned);
+        var statusBadge = missing > 0 ? '<span style="color:var(--red); font-size:11px; font-weight:700; float:right;">Vantar ' + missing + '</span>' : '<span style="color:var(--green); font-size:11px; font-weight:700; float:right;">Öllu skilað</span>';
+        html += '<div style="font-size:13px; line-height:1.4;"><strong>' + item.name + '</strong>: Tekið ' + item.taken + ' / Skilað ' + item.returned + statusBadge + '</div>';
+      }
+      html += '</div></div>';
+    }
+  }
+  document.getElementById('adminToolsList').innerHTML = html;
+}
+
+function renderAdminDiary() {
+  var sel = document.getElementById('diaryFilter');
+  var dateInput = document.getElementById('diaryDateFilter');
+  if (sel && sel.options.length <= 1) {
+    for (var i = 0; i < groups.length; i++) {
+      var o = document.createElement('option'); o.value = groups[i].id; o.textContent = groups[i].name; sel.appendChild(o);
+    }
+  }
+  
+  var f = sel ? sel.value : '', dateF = dateInput ? dateInput.value : ''; 
+  var entries = [];
+  for (var i = 0; i < diary.length; i++) {
+    var matchGroup = !f || String(diary[i].gid) === f;
+    var cleanDate = String(diary[i].date || diary[i].dateStr || '').split('T')[0];
+    var matchDate = !dateF || cleanDate === dateF;
+    if (matchGroup && matchDate) { entries.push(diary[i]); }
+  }
+  
+  entries.reverse(); 
+  var html = '';
+  if (!entries.length) { html = '<p style="font-size:13px;color:var(--text-2)">Engar færslur fundust miðað við þessa síu.</p>'; }
+  else {
+    for (var i = 0; i < entries.length; i++) {
+      var attHtml = '';
+      if (entries[i].attendance && entries[i].registered) {
+        var pct = Math.round((entries[i].attendance / entries[i].registered) * 100);
+        attHtml = '<span class="badge" style="float:right;">Mæting: ' + entries[i].attendance + ' / ' + entries[i].registered + ' (' + pct + '%)</span>';
+      } else if (entries[i].attendance) {
+        attHtml = '<span class="badge" style="float:right;">Mæting: ' + entries[i].attendance + '</span>';
+      }
+      var cleanDate2 = String(entries[i].dateStr || entries[i].date || '').split('T')[0];
+      html += '<div class="diary-entry"><div class="diary-group">' + (entries[i].group||'') + '</div><div class="diary-date">' + cleanDate2 + attHtml + '</div><div class="diary-text">' + entries[i].text + '</div></div>';
+    }
+  }
+  document.getElementById('adminDiaryList').innerHTML = html;
+}
+
+var TYPE_META = {
+  'assigned':     {icon:'&#128295;',label:'Verkefni úthlutað',cls:'hist-assigned'},
+  'completed':    {icon:'&#9989;',label:'Verkefni lokið',cls:'hist-completed'},
+  'diary':        {icon:'&#128211;',label:'Dagbókarfærsla',cls:'hist-diary'},
+  'tools':        {icon:'&#128296;',label:'Verkfæraskrá vistuð',cls:'hist-tools'},
+  'create_group': {icon:'&#10133;',label:'Flokkur búinn til',cls:'hist-create'},
+  'edit_group':   {icon:'&#9999;',label:'Flokkur breytt',cls:'hist-edit'},
+  'delete_group': {icon:'&#128465;',label:'Flokkur eytt',cls:'hist-delete'},
+  'create_task':  {icon:'&#10133;',label:'Verkefni búið til',cls:'hist-create'},
+  'delete_task':  {icon:'&#128465;',label:'Verkefni eytt',cls:'hist-delete'},
+  'login':        {icon:'&#128273;',label:'Innskráning',cls:'hist-login'}
+};
+
+function weekBucket(iso) {
+  var d = Math.floor((new Date() - new Date(iso)) / 86400000);
+  if (d < 1) return 'Í dag'; if (d < 2) return 'Í gær'; if (d < 7) return 'Síðustu 7 dagar'; if (d < 14) return 'Síðustu 2 vikur'; return 'Eldra';
+}
+
+function renderAdminHistory() {
+  var uSel = document.getElementById('histUserFilter'), tSel = document.getElementById('histTypeFilter');
+  if (uSel && uSel.options.length <= 1) {
+    var seen = {};
+    for (var i = 0; i < appHistory.length; i++) {
+      var u = appHistory[i].user;
+      if (u && !seen[u]) {
+        seen[u] = true; var o = document.createElement('option'); o.value = u; o.textContent = appHistory[i].displayName || u; uSel.appendChild(o);
+      }
+    }
+  }
+  var uf = uSel ? uSel.value : '', tf = tSel ? tSel.value : '';
+  var filtered = [];
+  for (var i = 0; i < appHistory.length; i++) {
+    if (uf && appHistory[i].user !== uf) continue;
+    if (tf && appHistory[i].type !== tf) continue;
+    filtered.push(appHistory[i]);
+  }
+  filtered.sort(function(a,b) {
+    var ta = String(a.timestamp || a.dateStr || a.date || ''), tb = String(b.timestamp || b.dateStr || b.date || '');
+    return tb.localeCompare(ta);
+  });
+  
+  if (!filtered.length) { document.getElementById('adminHistoryList').innerHTML = '<p style="font-size:13px;color:var(--text-2)">Engar skráningar.</p>'; return; }
+  
+  var buckets = {}, order = [];
+  for (var i = 0; i < filtered.length; i++) {
+    var b = weekBucket(filtered[i].date || '');
+    if (!buckets[b]) { buckets[b] = []; order.push(b); }
+    buckets[b].push(filtered[i]);
+  }
+  
+  var html = '';
+  for (var bi = 0; bi < order.length; bi++) {
+    var lbl = order[bi], items = buckets[lbl];
+    html += '<div class="week-hdr">' + lbl + '</div>';
+    for (var i = 0; i < items.length; i++) {
+      var e = items[i], m = TYPE_META[e.type] || {icon:'&#128203;',label:e.type||'',cls:''};
+      var actionLabel = m.label + (e.taskName ? ': ' + e.taskName : '');
+      html += '<div class="hist-entry ' + m.cls + '"><div class="hist-icon">' + m.icon + '</div><div style="flex:1"><div class="hist-action">' + actionLabel + '</div><div class="hist-meta">';
+      if (e.displayName) html += '<span class="hist-user">' + e.displayName + '</span>';
+      if (e.group) html += '<span>' + e.group + '</span>';
+      html += '<span>' + (e.timestamp || e.dateStr || e.date || '') + '</span></div>';
+      if (e.text && e.type !== 'assigned' && e.type !== 'completed') html += '<div class="hist-detail">' + e.text + '</div>';
+      html += '</div></div>';
+    }
+  }
+  document.getElementById('adminHistoryList').innerHTML = html;
+}
+
+function spinTheWheel(availableTasks, winningTask, callback) {
+  var overlay = document.getElementById('wheelOverlay');
+  var canvas = document.getElementById('wheelCanvas');
+  var ctx = canvas.getContext('2d');
+  
+  var wheelItems = [winningTask];
+  var others = availableTasks.filter(function(t) { return t.id !== winningTask.id; });
+  others.sort(function() { return 0.5 - Math.random(); });
+  var extras = others.slice(0, 11);
+  wheelItems = wheelItems.concat(extras);
+  wheelItems.sort(function() { return 0.5 - Math.random(); });
+  
+  var winningIndex = wheelItems.findIndex(function(t) { return t.id === winningTask.id; });
+  
+  var numSlices = wheelItems.length;
+  var sliceAngle = (2 * Math.PI) / numSlices;
+  var colors = ['#1D9E75', '#157A5A', '#2b82cb', '#F59E0B', '#E53935', '#8B5CF6'];
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  var centerX = canvas.width / 2;
+  var centerY = canvas.height / 2;
+  var radius = 145;
+
+  for (var i = 0; i < numSlices; i++) {
+    var startAngle = i * sliceAngle - (Math.PI / 2);
+    var endAngle = startAngle + sliceAngle;
+    
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(startAngle + (sliceAngle / 2));
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 13px 'DM Sans', sans-serif";
+    var shortName = wheelItems[i].name;
+    if (shortName.length > 18) shortName = shortName.substring(0, 16) + '...';
+    ctx.fillText(shortName, radius - 15, 4);
+    ctx.restore();
+  }
+
+  var degPerSlice = 360 / numSlices;
+  var targetRotation = -(winningIndex * degPerSlice) - (degPerSlice / 2) + 360; 
+  var totalRotation = targetRotation + (360 * 5); 
+
+  canvas.style.transition = 'none';
+  canvas.style.transform = 'rotate(0deg)';
+  
+  overlay.classList.add('show');
+  
+  setTimeout(function() {
+    canvas.style.transition = 'transform 4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    canvas.style.transform = 'rotate(' + totalRotation + 'deg)';
+    
+    setTimeout(function() {
+      overlay.classList.remove('show');
+      setTimeout(callback, 300);
+    }, 4200);
+  }, 50);
+}
+
+document.getElementById('todayDate').textContent = getIcelandicDate(new Date());
+restoreSession();
+loadAll();
+</script>
+</body>
+</html>
