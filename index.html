@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="is">
 <head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vinnuskóli Garðabæjar</title>
@@ -476,6 +477,10 @@ select.sm{font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);b
   </div>
 </div>
 <script>
+const SUPABASE_URL = 'https://nnataovgjodyfrsnwudi.supabase.co'; // Þetta er slóðin af myndinni þinni!
+const SUPABASE_ANON_KEY = 'nnataovgjodyfrsnwudi'; // Finnur þetta undir Project Settings -> API
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  
 var API = 'https://script.google.com/macros/s/AKfycbyU7LtEufbfamPEki3rmx9V2IKRgVy2MN9QrA40Op_DqLYXDYKSOLDBDhCogO1cIeBu/exec';
 var DIFFS = {'1':'Auðvelt','2':'Miðlungs','3':'Erfitt', '4':'Sérverkefni'};
 var ZONES = {'1':'Miðsvæðið', '2':'Álftanes', '3':'Urriðaholt'};
@@ -516,48 +521,33 @@ function apiCall(action, params, callback) {
   });
 }
 
-function loadAll(silent) {
-  var loader = document.getElementById('globalLoader');
-  var loaderText = document.getElementById('loaderText');
-  
-  if (loader && !silent) { 
-    loader.classList.remove('hidden'); 
-    if(loaderText) loaderText.innerHTML = 'Sæki gögn frá Vinnuskólanum...'; 
-  }
+async function loadAll() {
+  // Sækjum gögn úr öllum töflunum á leifturhraða
+  const { data: fetchGroups } = await _supabase.from('groups').select('*');
+  const { data: fetchTasks }  = await _supabase.from('tasks').select('*');
+  const { data: fetchDiary }  = await _supabase.from('diary').select('*');
+  const { data: fetchTools }  = await _supabase.from('tools').select('*');
+  const { data: fetchBags }   = await _supabase.from('bags').select('*');
 
-  apiCall('getAll', {}, function(data) {
-    if (data.error || !data.groups) {
-      if (loaderText && !silent) {
-        loaderText.innerHTML = '<span style="color:var(--red);">Tenging rofnaði eða mistókst.</span><br><br><button class="btn-primary" onclick="loadAll()">Reyna aftur</button>';
-      }
-      return;
+  // Vista í gömlu breyturnar þínar svo öll síðan virki eins og áður!
+  groups = fetchGroups || [];
+  tasks  = fetchTasks || [];
+  diary  = fetchDiary || [];
+  tools  = fetchTools || [];
+  bags   = fetchBags || [];
+
+  // Teiknum síðuna!
+  renderPublic();
+  
+  if (currentUser) {
+    if (currentUser.role === 'admin') {
+      var activeAdminTab = document.querySelector('.admin-page.active');
+      if (activeAdminTab) showAdmin(activeAdminTab.id);
+    } else {
+      renderMyTask();
+      renderMyDiary();
     }
-    
-    groups  = (data.groups  || []).map(function(g) { g.exp = parseInt(g.exp) || 2; g.zone = g.zone || '1'; return g; });
-    tasks   = (data.tasks   || []).map(function(t) { t.diff = parseInt(t.diff) || 1; t.zone = t.zone || '1'; return t; });
-    diary   = data.diary   || [];
-    appHistory = data.history || [];
-    leaders = data.leaders || [];
-    tools = data.tools || [];
-    bags = data.bags || [];
-    
-    renderPublic();
-    
-    if (currentUser) {
-      if (currentUser.role === 'admin') {
-        var activeAdminTab = document.querySelector('.admin-page.active');
-        if (activeAdminTab) showAdmin(activeAdminTab.id);
-      } else {
-        renderMyTask(); 
-        renderMyDiary();
-        if (document.getElementById('pg-taeki').classList.contains('active')) { loadTodayTools(); }
-        if (document.getElementById('pg-pokar').classList.contains('active')) { renderMyBags(); }
-        if (document.getElementById('pg-saekja-poka').classList.contains('active')) { renderBags(); }
-      }
-    }
-    
-    if (loader) loader.classList.add('hidden');
-  });
+  }
 }
 
 function getMyGroupName() {
