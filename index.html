@@ -478,10 +478,10 @@ select.sm{font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);b
 </div>
 <script>
 const SUPABASE_URL = 'https://nnataovgjodyfrsnwudi.supabase.co'; // Þetta er slóðin af myndinni þinni!
-const SUPABASE_ANON_KEY = 'nnataovgjodyfrsnwudi'; // Finnur þetta undir Project Settings -> API
+const SUPABASE_ANON_KEY = 'sb_publishable_gmYFkWwGWtaVz23QSFOm6g_IpLFaQoF'; // Finnur þetta undir Project Settings -> API
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   
-var API = 'https://script.google.com/macros/s/AKfycbyU7LtEufbfamPEki3rmx9V2IKRgVy2MN9QrA40Op_DqLYXDYKSOLDBDhCogO1cIeBu/exec';
+//var API = 'https://script.google.com/macros/s/AKfycbyU7LtEufbfamPEki3rmx9V2IKRgVy2MN9QrA40Op_DqLYXDYKSOLDBDhCogO1cIeBu/exec';
 var DIFFS = {'1':'Auðvelt','2':'Miðlungs','3':'Erfitt', '4':'Sérverkefni'};
 var ZONES = {'1':'Miðsvæðið', '2':'Álftanes', '3':'Urriðaholt'};
 var EXP   = {'1':'Byrjandi','2':'Miðlungs','3':'Reyndur', '4':'Sérflokkur'};
@@ -522,30 +522,58 @@ function apiCall(action, params, callback) {
 }
 
 async function loadAll() {
-  // Sækjum gögn úr öllum töflunum á leifturhraða
-  const { data: fetchGroups } = await _supabase.from('groups').select('*');
-  const { data: fetchTasks }  = await _supabase.from('tasks').select('*');
-  const { data: fetchDiary }  = await _supabase.from('diary').select('*');
-  const { data: fetchTools }  = await _supabase.from('tools').select('*');
-  const { data: fetchBags }   = await _supabase.from('bags').select('*');
-
-  // Vista í gömlu breyturnar þínar svo öll síðan virki eins og áður!
-  groups = fetchGroups || [];
-  tasks  = fetchTasks || [];
-  diary  = fetchDiary || [];
-  tools  = fetchTools || [];
-  bags   = fetchBags || [];
-
-  // Teiknum síðuna!
-  renderPublic();
+  var loader = document.getElementById('globalLoader');
+  var loaderText = document.getElementById('loaderText');
   
-  if (currentUser) {
-    if (currentUser.role === 'admin') {
-      var activeAdminTab = document.querySelector('.admin-page.active');
-      if (activeAdminTab) showAdmin(activeAdminTab.id);
-    } else {
-      renderMyTask();
-      renderMyDiary();
+  if (loader) loader.classList.remove('hidden'); 
+  if (loaderText) loaderText.innerHTML = 'Sæki gögn frá Supabase...';
+
+  try {
+    // 1. Sækjum gögn úr Supabase töflunum
+    const resGroups = await _supabase.from('groups').select('*');
+    const resTasks  = await _supabase.from('tasks').select('*');
+    const resDiary  = await _supabase.from('diary').select('*');
+    const resTools  = await _supabase.from('tools').select('*');
+    const resBags   = await _supabase.from('bags').select('*');
+
+    // 2. Ef Supabase skilar villu (t.d. ef tafla finnst ekki eða er læst með RLS)
+    if (resGroups.error) throw new Error('Villa í "groups" töflu: ' + resGroups.error.message);
+    if (resTasks.error)  throw new Error('Villa í "tasks" töflu: ' + resTasks.error.message);
+
+    // 3. Setjum gögnin í breyturnar okkar
+    groups = resGroups.data || [];
+    tasks  = resTasks.data  || [];
+    diary  = resDiary.data  || [];
+    tools  = resTools.data  || [];
+    bags   = resBags.data   || [];
+
+    // 4. Teiknum síðuna!
+    renderPublic();
+    
+    if (currentUser) {
+      if (currentUser.role === 'admin') {
+        var activeAdminTab = document.querySelector('.admin-page.active');
+        if (activeAdminTab) showAdmin(activeAdminTab.id);
+      } else {
+        renderMyTask(); 
+        renderMyDiary();
+      }
+    }
+    
+    // TÓKST! Felum loading skjáinn
+    if (loader) loader.classList.add('hidden');
+
+  } catch (err) {
+    // EF EITTHVAÐ KLIKKAR, SÝNUM VIÐ VILLUNA Á SKJÁNUM Í STAÐINN FYRIR AÐ BÍÐA ENDALAUST!
+    console.error('Supabase villa:', err);
+    if (loaderText) {
+      loaderText.innerHTML = `
+        <div style="color:var(--red); font-weight:bold; margin-bottom:8px;">Eitthvað fór úrskeiðis:</div>
+        <div style="background:#FDECEA; color:#991B1B; padding:10px; border-radius:8px; font-family:monospace; font-size:12px; margin-bottom:15px; text-align:left;">
+          ${err.message}
+        </div>
+        <button class="btn-primary" onclick="loadAll()">Reyna aftur</button>
+      `;
     }
   }
 }
